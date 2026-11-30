@@ -43,12 +43,12 @@ Buried screens; it doesn't certify. It says nothing about soil today. Every reco
 
 ## How we built it with Kiro
 
-Every build session ran through **Kiro CLI** from a written brief. All 57 briefs and the whole `/.kiro` directory are in the repository.
+Every build session ran through **Kiro CLI** from a written brief. All 59 briefs and the whole `/.kiro` directory are in the repository.
 
 | Kiro feature | How we used it |
 |---|---|
 | **Steering** | Seventeen numbered honesty rules that every session reads: banned words, "on this lot" versus "near", names are the plan's lettering. Tests enforce them. |
-| **Specs** | Eight specs with EARS requirements, correctness properties and tasks. Spec 08, the lot check: 12+ requirements, pure modules and their properties before any page. |
+| **Specs** | Eight specs with EARS requirements, correctness properties and tasks. Spec 08, the lot check: 14 requirements, 18 properties and 31 tasks, with pure modules and their properties before any page. |
 | **Property-based testing** | fast-check and Hypothesis. Example: a "Past industrial use recorded" stamp always has a trigger whose lettering holds a word from the list. |
 | **Agent hooks** | Seven. They validate evidence on save, check source rights, run the banned-word tests, untick a task whose tests fail, and refuse any agent write that puts our held-out test plate in a tuning file. |
 | **Custom agents** | Six, each with narrow permissions: an architect that writes specs and runs nothing, a builder with a command allowlist, readers that can question the evidence and never write it. |
@@ -78,7 +78,7 @@ Our first two products looked impressive and gave a visitor no reason to care. O
 
 ## Accomplishments that we're proud of
 
-A page that shows its proof. More than 1,250 unit and property tests and the browser tests pass on the deployed build. The landing's headline number was recounted a second, independent way and held.
+A page that shows its proof. 1,286 unit and property tests and 74 browser tests pass on the deployed build. The landing's headline number was recounted a second, independent way and held.
 
 ## What we learned
 
@@ -98,7 +98,7 @@ kiro, typescript, react, vite, python, cloudflare-pages, fast-check, hypothesis,
 - https://buried.pages.dev
 - https://github.com/Dbar2/buried
 
-**Image gallery:** `docs/progress/lot-check-landing.png`, `lot-check-dig.png`, `lot-check-result.png`
+**Image gallery:** `docs/progress/lot-check-landing.png`, `lot-check-dig.png`, `lot-check-result.png`, `lot-check-years.png`
 
 **Demo video URL:** the YouTube link, once the video is uploaded.
 
@@ -120,12 +120,12 @@ Buried is a lot check for one block of Toronto, built with Kiro for Kiroween 202
 
 0:00 What was there first?
 0:13 Type an address
-0:22 The dig
-0:30 The record and its proof
-0:43 Then and now: plans, aerial photographs, an imagined view
-1:02 Honest by design
-1:16 Built with Kiro: steering, specs, property tests, hooks, agents, MCP
-2:08 Every old city has plans like these
+0:24 The dig
+0:32 The record and its proof
+0:45 Then and now: the years and the lantern lens
+1:07 Honest by design
+1:21 Built with Kiro: steering, specs, property tests, hooks, agents, MCP
+2:12 Every old city has plans like these
 
 Plans: University of Toronto Map & Data Library; Library and Archives Canada. Aerial photographs: City of Toronto, Open Government Licence - Toronto. Imagined views are made with an image model and labelled on screen. Narration and music generated with ElevenLabs.
 ```
@@ -156,19 +156,19 @@ https://buried.pages.dev
 No login needed. Works in any current browser, on a phone too, without WebGL.
 1. Open https://buried.pages.dev, type "2a p" and choose "2A Percy St".
 2. Let the dig play (about 4.5 seconds; Skip or Escape ends it).
-3. On the record, drag the divider and switch the layers under it: 1911 plan, 1931-35 plan, 1939 photo, Imagined, Today photo, Today outlines.
-4. Scroll down for the provenance strip and the "As it may have looked" postcard. "Download the one-page record" opens the printable page.
+3. On the record, step through the years (1911, 1931-35, 1939, Today) and hold the pointer or a finger over the picture: the lantern lens shows today through the plan.
+4. Scroll down for the picture "As it may have looked" and step 3, "The proof". "Download the one-page record" opens the printable page.
 Coverage is one block of Toronto. An address outside it shows "Not dug yet".
 ```
 
 **How the project meets the main technology requirement**
 
 ```
-Buried was built with Kiro CLI 3.1.0. Every build session ran non-interactively from a written brief; all 57 briefs are in docs/kiro-sessions/.
+Buried was built with Kiro CLI 3.1.0. Every build session ran non-interactively from a written brief; all 59 briefs are in docs/kiro-sessions/.
 
 - Custom agents (.kiro/agents/, six): architect writes steering, specs and hooks and runs no commands; builder writes code and runs an allowlist of commands; coder and mechanic write files only; archivist and plate-qa read evidence through MCP and never write it.
 - Hooks (.kiro/hooks/, seven): validate evidence on save, check source rights, run the banned-word tests, regenerate bridge types, untick a spec task whose tests fail, and refuse any agent write that puts the held-out plate into a tuning file.
-- Specs (.kiro/specs/, eight): EARS requirements, a design with correctness properties, and tasks that name files and requirements. Spec 08 (the lot check) has 12 requirements, 13 properties and 23 tasks.
+- Specs (.kiro/specs/, eight): EARS requirements, a design with correctness properties, and tasks that name files and requirements. Spec 08 (the lot check) has 14 requirements, 18 properties and 31 tasks.
 - Steering (.kiro/steering/, six files): seventeen numbered honesty rules, the tech decisions, the source rights table, the evidence rules and the design tokens with measured contrast pairs.
 - MCP: our own local, read-only server, buried-evidence, with six tools over the committed evidence files.
 - Property-based testing: fast-check in the web package and Hypothesis in the pipeline, for the properties marked [PBT] in the specs.
