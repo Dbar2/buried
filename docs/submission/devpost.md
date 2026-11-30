@@ -19,56 +19,74 @@ Type an address and dig down through century-old fire-insurance plans to see wha
 **About the project**
 
 ```markdown
-## Inspiration
+**Buried tells you what stood on your land a century ago, and shows you the proof.**
 
-People buy houses, dig gardens and plant on old city lots without knowing what stood there before. Often somebody wrote it down. Fire-insurance plans from the early 1900s lettered every coal yard, machine shop and factory, lot by lot. The scans are public, but nobody opens a 1911 atlas sheet before buying a house. The plans are a dead technology with a live use.
+- **What it is:** a lot check. Type an address and dig down through old fire-insurance plans to see what was lettered on that lot: a coal yard, a machine shop, a factory.
+- **Who it is for:** anyone about to buy, dig or plant on an old city lot, and the neighbours, gardeners and local historians who ask "what was here?"
+- **Why it matters:** the answer is public and nobody reads it. On the one block we cover, six present-day addresses stand on a former coal and wood yard.
+
+Try it in ten seconds: open [buried.pages.dev](https://buried.pages.dev), type `2a p`, press Enter.
+
+## The problem
+
+People buy houses, dig gardens and plant on old city lots without knowing what stood there before. Often somebody wrote it down. Fire-insurance plans from the early 1900s lettered every coal yard and factory, lot by lot. The scans are public, but nobody opens a 1911 atlas sheet before buying a house. The plans are a dead technology with a live use, which is why Buried is in **Resurrection**.
 
 ## What it does
 
-Buried is a lot check. Type a Toronto address, or click a lit lot, and a lantern is lowered through the plans, year by year. Then the record opens:
+1. **You type an address**, or pick a lot that glows. A ghost watchman tells you what to do next.
+2. **The dig.** A lantern is lowered through the plans, year by year.
+3. **The record.** "Here stood: Coal & Wood Yard, recorded on the plans of 1911 and 1931-35", with a rubber stamp for the verdict.
+4. **Then and now.** Step through the years (1911 plan, 1931-35 plan, 1939 aerial photograph, today) and hold the lantern over the picture to see today showing through.
+5. **The proof.** The plan's own lettering, cropped from the scan, beside every claim. One button gives you the record on a single page.
 
-- **What stood there**, in the plan's own lettering: "Here stood: Coal & Wood Yard, recorded on the plans of 1911 and 1931-35."
-- **A verdict stamp** decided by code from one short word list, never shown without the lettering that triggered it and the crop of the scan it was read from.
-- **A compare view**: drag a divider between the 1911 plan, the 1931-35 plan or the City's 1939 aerial photograph and a 2025 aerial photograph of what stands there now.
-- **An imagined view** of how the lot may have looked, made with an image model from the plan. It is never the default, never evidence, and always captioned "Not a photograph".
-- **A one-page record** to print or share.
+Buried screens; it doesn't certify. It says nothing about soil today. Every record says "draft, not yet reviewed" until a named person reviews it. Where the plans don't reach, it says "Not dug yet" instead of guessing.
 
-On the block we cover, six present-day addresses stand on a former coal and wood yard.
+## How we built it with Kiro
 
-Buried screens; it doesn't certify. It says nothing about soil today. Every record says "draft, not yet reviewed" until a named person reviews it, and where the plans don't reach the page says "Not dug yet" instead of guessing.
+Every build session ran through **Kiro CLI** from a written brief. All 57 briefs and the whole `/.kiro` directory are in the repository.
 
-## How we built it
+| Kiro feature | How we used it |
+|---|---|
+| **Steering** | Seventeen numbered honesty rules that every session reads: banned words, "on this lot" versus "near", names are the plan's lettering. Tests enforce them. |
+| **Specs** | Eight specs with EARS requirements, correctness properties and tasks. Spec 08, the lot check: 12+ requirements, pure modules and their properties before any page. |
+| **Property-based testing** | fast-check and Hypothesis. Example: a "Past industrial use recorded" stamp always has a trigger whose lettering holds a word from the list. |
+| **Agent hooks** | Seven. They validate evidence on save, check source rights, run the banned-word tests, untick a task whose tests fail, and refuse any agent write that puts our held-out test plate in a tuning file. |
+| **Custom agents** | Six, each with narrow permissions: an architect that writes specs and runs nothing, a builder with a command allowlist, readers that can question the evidence and never write it. |
+| **MCP** | Our own read-only server, `buried-evidence`, so agents can query the committed evidence. |
 
-Every build session ran through Kiro CLI from a written brief (56 sessions, all in the repository).
+**What we would not have built without Kiro:** a product that changed direction three times in two weeks (a 3D block, a street-level walk, then the lot check) and kept its rules and tests each time. The steering and specs carried over. Only the pages were thrown away.
 
-- **Steering first.** Seventeen numbered honesty rules live in `.kiro/steering/product.md`: banned words, "on this lot" versus "near", names are the plan's lettering. Every session reads them and tests enforce them.
-- **One short spec per product.** Spec 08, the lot check, has 12 requirements, 13 correctness properties and 23 tasks. Pure modules and their properties come before any page.
-- **Property-based tests** with fast-check and Hypothesis. One example: a "Past industrial use recorded" stamp always has a trigger whose lettering holds a word from the list.
-- **Seven hooks** validate evidence on save, check source rights, run the banned-word tests and untick a task whose tests fail. One refuses any agent write that puts our held-out test plate into a tuning file.
-- **Six custom agents** with narrow permissions: an architect that writes specs and runs nothing, a builder that writes code and runs an allowlist, readers that can question the evidence but never write it.
-- **Our own MCP server**, `buried-evidence`, so agents can query the committed evidence.
+**Where Kiro surprised us:** it measured a colour pairing we asked for at 1.6 to 1 contrast and banned it. It flagged a label that would have claimed more than our data supports.
 
-The site is React and TypeScript on Cloudflare Pages. A Python pipeline aligns the plan scans to today's map and publishes the evidence files. The lot check needs no WebGL and works on a phone.
+## Design: a little mischief, then make it easy
+
+The whole site is a night dig. The wait for a result is the fun part: a lantern goes down through the earth and a paper slip shows what each plan says. A ghost watchman with a lantern says what to tap next, and the error for an unknown address reads "Nobody by that name in my ledger. I only haunt one block so far." It works on a phone, by keyboard, with reduced motion, and needs no WebGL.
+
+## What is new here
+
+- A historical map you can ask a question of by address, with the scan as proof beside the answer.
+- Honesty as a tested feature: the verdict comes from code and one short word list, never from a picture or a model.
+- Imagined views of the past that are always labelled "Not a photograph" and are never evidence.
+
+## Built to outlive the hackathon
+
+Buried is open source under the MIT licence. The pipeline that aligns a plan to today's map, the evidence format and the honesty rules are not specific to Toronto. Most old North American cities have plans like these, and a local history group could add its own block.
 
 ## Challenges we ran into
 
-We changed direction three times in two weeks: a raised 3D block, a street-level walk, then the lot check. The first two looked impressive and gave a visitor no reason to care. What made the changes affordable was that the evidence model, the honesty rules and their tests carried over each time.
-
-Old plans do not line up with today's map on their own. Each plate is aligned from control points, and every outline carries its own position error, which decides whether the page may say "on this lot" or only "next to".
+Our first two products looked impressive and gave a visitor no reason to care. Old plans also do not line up with today's map on their own: each plate is aligned from control points, and every outline carries its own position error, which decides whether the page may say "on this lot" or only "next to".
 
 ## Accomplishments that we're proud of
 
-- A page that shows its proof: the stamp, the lettering and the scan sit together.
-- 1,258 unit and property tests and 52 browser tests pass on the deployed build.
-- Kiro caught things we missed. It measured a colour pairing we asked for at 1.6 to 1 contrast and banned it. It flagged a label that would have claimed more than our data supports.
+A page that shows its proof. More than 1,250 unit and property tests and the browser tests pass on the deployed build. The landing's headline number was recounted a second, independent way and held.
 
 ## What we learned
 
-Name the visitor's first action before writing a spec. Write the rules down once, in steering, and let every session inherit them. A spec whose task order puts properties before pages gives an agent a stopping rule.
+Name the visitor's first action before writing a spec. Write the rules once, in steering, and let every session inherit them. A spec whose task order puts properties before pages gives an agent a stopping rule.
 
 ## What's next
 
-A named person reviewing the records so they stop saying "draft". More blocks of Toronto, then other cities: most old North American cities have plans like these.
+A named person reviewing the records so they stop saying "draft". More blocks of Toronto, then other cities.
 ```
 
 **Built with** (tags)
@@ -146,7 +164,7 @@ Coverage is one block of Toronto. An address outside it shows "Not dug yet".
 **How the project meets the main technology requirement**
 
 ```
-Buried was built with Kiro CLI 3.1.0. Every build session ran non-interactively from a written brief; all 56 briefs are in docs/kiro-sessions/.
+Buried was built with Kiro CLI 3.1.0. Every build session ran non-interactively from a written brief; all 57 briefs are in docs/kiro-sessions/.
 
 - Custom agents (.kiro/agents/, six): architect writes steering, specs and hooks and runs no commands; builder writes code and runs an allowlist of commands; coder and mechanic write files only; archivist and plate-qa read evidence through MCP and never write it.
 - Hooks (.kiro/hooks/, seven): validate evidence on save, check source rights, run the banned-word tests, regenerate bridge types, untick a spec task whose tests fail, and refuse any agent write that puts the held-out plate into a tuning file.
