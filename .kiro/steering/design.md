@@ -10,7 +10,8 @@ dark page with a parchment record lying on it: night ground, parchment text, a r
 picture, one lantern-coloured outline on the lot. The 3D block (`/block`) keeps the lamplit table. The
 Halloween rule: night, fog, lantern, earth, spade, grave-marker lettering. No skulls, pumpkins, cartoon
 ghosts, blood or bats; no faces, jump scares, invented deaths, hauntings or dialogue; nothing invented
-about a place.
+about a place. The one exception, decided in session 057: the watchman, a small ghost in a watchman's cap
+with a lantern, who guides the visitor. He speaks only short lines of guidance and never states a finding.
 
 ## What it must not look like
 
@@ -23,8 +24,8 @@ laid over it. A page is a column of plain sections separated by hairlines, with 
 - Wordmark "Buried" in Libre Baskerville. Tagline: "Forgotten maps, rebuilt with proof." Mark: the
   core-sample lens, a thin circle holding three or four strata lines (favicon, loading mark).
 - Motifs, used lightly: survey marks, a registration cross in a corner, plate borders, sheet
-  numbers. Real scans are the only evidence imagery. The five illustrations in `web/public/lotcheck/art/`
-  (lantern, earth cross-section, paper, skyline, spade) are decoration made with an image model; the Sources
+  numbers. Real scans are the only evidence imagery. The six illustrations in `web/public/lotcheck/art/`
+  (lantern, earth cross-section, paper, skyline, spade, watchman) are decoration made with an image model; the Sources
   page says so under "Illustrations". No other logos or illustrations; the pictures in `docs/brand/` are
   direction, not assets.
 - Layout: the lot check text column is about 720 px wide; the Landing and the Result are two columns up to
@@ -42,7 +43,7 @@ from it and an EditMode test compares the two. No raw hex values in components o
 | `--ink` | `#23221F` | Text and lines on parchment; the casing round the lot outline; ghost edges |
 | `--ink-soft` | `#57524A` | Secondary text and captions on parchment |
 | `--rule` | `#7A7364` | Hairlines between sections; control and field outlines on parchment |
-| `--copper` | `#6D8376` | Secondary marks: survey marks, crosses, the compare divider's grip. Never text |
+| `--copper` | `#6D8376` | Secondary marks: survey marks, crosses. Never text |
 | `--lantern` | `#DCA34B` | The one primary button, the lot outline, the selected find, focus rings on soot |
 | `--soot` | `#121715` | The slim header, the 3D pages' table and sky |
 | `--haze` | `#1F2622` | The header band, 3D ground fog, the phone sheet's backing |
@@ -96,7 +97,7 @@ anywhere.
 ## Motion
 
 - The lot check pages are a night dig (session 053). Only `transform` and `opacity` animate, except the
-  compare divider's one sweep and the stamp's filter, which is applied once and never animated.
+  stamp's filter, which is applied once and never animated.
   - Landing entrance, about 1.6 s: the lantern flickers alight (opacity), its light spreads over the paper
     (scale and opacity), the recorded lots begin to glow one after another (80 ms apart). After that: the
     flame flickers (opacity, 3 to 5 s), fog drifts (translate, 60 s), recorded lots pulse slowly (opacity,
@@ -106,12 +107,19 @@ anywhere.
     0.5 s dark beat. Never longer than 7 s. Skip, Escape and Enter end it. A direct visit to a Result does not
     play it.
   - The reveal on the Result: the sheet rises into place (0.6 s), the stamp comes down 0.4 s after (scale 1.5
-    to 1 with a little overshoot, the sheet nudges 1 px), the compare divider sweeps once from the right edge
-    to the middle, the dashed "where it stood" outline breathes (4 s), the rows arrive one after another
-    (120 ms apart). Settled by about 2.4 s.
-  - Buttons: the "Dig" label nudges down 1 px on hover and focus. Focus rings change in 150 ms.
-- `prefers-reduced-motion`: no overlay, no sweep, no pulse, no flicker, no drift. Every page cuts to its end
-  state and the Result shows the stamp in place.
+    to 1 with a little overshoot, the sheet nudges 1 px), the dashed "where it stood" outline breathes (4 s),
+    the rows arrive one after another (120 ms apart). Settled by about 2.4 s.
+  - The years and the lens (session 057): choosing a year crossfades the frame (opacity, 400 ms). The
+    lantern lens eases toward the pointer (transform, about 80 ms) and fades in and out (opacity, 150 ms).
+    Its rim glow is static.
+  - The watchman (session 057): he drifts up from the bottom edge when he first appears (transform, 500 ms),
+    the speech slip unfolds after him (transform and opacity, 200 ms, starting when he has arrived), and he
+    bobs 6 px over 4 s (transform) for as long as he is on screen.
+  - Buttons: the "Dig" label nudges down 1 px on hover and focus. Focus rings change in 150 ms. A press
+    flares the lantern for 150 ms (opacity and scale of one ring).
+- `prefers-reduced-motion`: no overlay, no crossfade, no lens easing, no pulse, no flicker, no drift, no
+  bob, no drift-up. Every page cuts to its end state and the Result shows the stamp in place; the watchman
+  is simply there.
 - Block page Raise: today's blocks sink flat to a thin `--block` outline at about 35 per cent
   (600 ms), the sheet brightens, then ghosts rise staggered, nearest the first find first. Ink edges
   draw on, then fill. Settled by 2.2 s. Era change: a 600 to 900 ms crossfade. The camera is still
@@ -137,15 +145,15 @@ and labels appear in the scene, the card, the list view, the compare view and th
 ## Accessibility
 
 - Keyboard paths for: the address field and "Check this address" (Enter submits), the example
-  links, the compare divider (Left/Right 5 per cent, Home and End; `role="slider"`, `aria-valuenow`,
-  `aria-label` "Divider between the 1911 plan and today"), the plan switch, every button and link,
+  links, the row of years (one radio group, arrow keys move; session 057), "Show today underneath"
+  (a toggle button, `aria-pressed`), every button and link,
   and on the 3D pages Raise, find tags, the era ruler, the Lantern (Space to hold, `L` to toggle,
   arrows to move) and every Studio review action.
 - The compare view has a text equivalent: "What the plans show" lists every row the map draws.
 - Visible focus ring on every interactive element: `--ink` 2 px with 2 px offset on parchment,
   `--lantern` on soot and haze, `--report-ink` on the Report.
 - The Unity canvas is never the only way to reach information. The lot check works with WebGL off.
-- A change of plan in the compare view is announced ("Now showing the 1911 plan").
+- A change of year in the then-and-now frame is announced ("Now showing the 1911 plan").
 - Touch targets at least 44 px. Text reflows at 320 px with no sideways scroll.
 
 ## The Report takes the costume off
@@ -184,17 +192,31 @@ carry a claim. Weights: the Landing may transfer 950 KB and the Result 700 KB be
   `--ink` rule, corner ornaments, centred, Baskerville): "HERE STOOD" or "NEXT DOOR STOOD" or "NOTHING
   LETTERED HERE" or "NOT DUG YET", the lettered name in italic, one line of years. The verdict sentence
   stays under it. The tag is a rubber stamp: `--stamp` text and double border, small capitals, rotated about
-  -6 degrees, slightly uneven (one SVG turbulence filter on the stamp only). The compare view is on the
-  sheet. Right column: "What the plans show", "What this does not tell you", the one `--lantern` button,
-  then "Share this check" and "Dig another address" as text links.
+  -6 degrees, slightly uneven (one SVG turbulence filter on the stamp only). The then-and-now frame is on the
+  sheet. Beside it (under it on a phone): the one `--lantern` button, then "Share this check" and "Dig
+  another address" as text links, and "What this does not tell you". "The proof" (rows of lettering crops,
+  the provenance strip) follows the sheet.
 - **Not covered.** "NOT DUG YET", the spade art and the coverage line. No stamp animation beyond the rest.
-- **Compare view.** One frame in a hairline plate border, 4:3 on desktop and 1:1 on a phone. The
-  plan on the left, today on the right, a 2 px `--ink` divider with a round `--copper` grip
-  carrying small chevrons. The lot outline is a 4 px `--lantern` stroke inside a 6 px `--ink`
-  casing, identical on both sides. Today's outlines are 1 px `--ink`; lot lines 1 px `--rule`
-  dashed. On the Today side each lettered use on the lot is also drawn as a faint dashed
-  `--ink-soft` line that breathes ("where it stood"; parchment would vanish on the parchment ground). Plan switch above the frame: two text buttons,
-  the active one with a heavier underline. Corner labels "1911 plan" and "Today" in mono on parchment chips.
+- **Compare view** (session 057, then and now). One frame in a hairline plate border, as wide as the record
+  sheet allows (760 px or more at 1440 wide; full width and square on a phone). It shows one picture at a
+  time: the chosen plan's untouched scan, the 1939 photograph or today's photograph (today's outlines until
+  that has loaded). The lot outline is a 4 px `--lantern` stroke inside a 6 px `--ink` casing, and each
+  lettered use on the lot is a faint dashed line that breathes ("where it stood"), both on top of every
+  picture. Today's outlines are 1 px `--ink`; lot lines 1 px `--rule` dashed. Under the frame a row of
+  years drawn as stops on one line like depth marks: the year large (Baskerville), a plain label under it
+  ("fire-insurance plan", "aerial photograph"), the chosen stop with a heavier underline and a filled mark.
+  The lantern lens is a circle of about 120 px radius with a 3 px `--lantern` rim (an `--ink` hairline
+  outside it) and a soft static glow, showing the other layer in register; a small mono chip on its rim says
+  "today" or the plan's year. Above the frame one instruction line in body text. The caption under the
+  frame names the picture. "Show today underneath" is a plain outlined toggle beside the years.
+- **Steps** (session 057). The Result reads as three steps, each with a small numbered label in the kicker
+  style: "1 What stood here" (inscription and stamp), "2 Then and now" (frame, years, then the imagined
+  street picture "As it may have looked"), "3 The proof" (the lettering crops and the provenance strip).
+- **The watchman** (session 057). `watchman.webp`: a small ghost with a watchman's cap and a lantern, 88 px
+  tall (64 px on a phone), fixed at the bottom left of the window, with a paper speech slip beside him (one
+  short line, a 44 px close button). He appears on the Landing, the Result, the "Not dug yet" page and the
+  unknown-route page, never during the dig, on the How page, the Sources page, the Studio or the Report,
+  and never in print. He is decoration: his lines say what to do next and never state a finding.
 - **What the plans show.** A table without a grid: each row has the lettering crop in a hairline
   frame (never recoloured), the year in mono, one line of text. Rows are separated by hairlines.
 - **Actions.** "Download the one-page record" is the one filled `--lantern` button. "Share this

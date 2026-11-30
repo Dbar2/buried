@@ -61,6 +61,9 @@ address each (first by text), one per distinct key first, then fills by address 
 
 ## Compare view
 
+(Session 057: the divider, the two-sided stack and the top-down imagined view are replaced; see "The years, the
+lens and the watchman" at the end. `compareModel`, the transform and the viewBox rules below still hold.)
+
 `compareModel({ lot, tile, present, marginM = 15 })` returns `{ viewBox, lotPath, presentPaths,
 lotLinePaths, mapAreaPath, uncovered }`. It uses `makeSheetTransform(tile.corners, w, h)`, maps the lot's bounding box plus
 `marginM` through `worldToPixel` to a viewBox padded to the frame and centred on the lot (session 052: the
@@ -124,3 +127,43 @@ of `verdict`, built with the sentence builder). The Landing builds the check for
 data it already holds (`computeLotCheck`, shared with the Result) and plays `DigOverlay`, which drives
 transforms from `requestAnimationFrame`; at the end it opens `/lot/<id>`. A test hook, `window.__buriedDigHold
 = <mark index>`, freezes the clock inside that mark's pause, so a test reads the screen without a sleep.
+
+## The years, the lens and the watchman (session 057)
+
+Pure modules and what they decide:
+
+- `photos.ts`: `yearStops({ plans, lot, photos })` returns the stops of the years row (`key`, `layer`
+  (`plan`, `photo` or `today`), `year` (the large text), `label` (the plain text), `name`, `announce`,
+  `sortYear`): plans, then older photographs that hold the lot, then Today; sorted by `sortYear` (a plan's
+  first year, a photograph's year, Today last), plans first on a tie; no duplicate `key`. It never reads an
+  imagined view. `lensLayerFor(chosen, stops)` gives the lens layer: Today for any plan or photograph, the
+  first plan for Today (null with no plan). `frameCaption(shown, { underneath })` is the one line under the
+  frame. `layerChoices`, `layerCaption`, `boundsHoldLotCentre`, the top-down placement of imagined views and
+  `compare.ts`'s `include` and `frameHolding` are removed: nothing reads them.
+- `lens.ts`: `easeToward(current, target, dtMs, tauMs)` (the lens's 80 ms easing), `clampToFrame` keeps a
+  pointer inside the frame, `liftAbove(slip, controls, gap)` (the watchman's slip, P16).
+- `copy.ts`: `WATCHMAN` (every line), `YEARS` (instruction lines, labels, the button), `LEDGER_MISSING` (the
+  address error), `countsAsIndustrial` in its new wording. `watchman.ts`: `watchmanLine(situation)` picks a
+  line from the situation, and `isDismissed` and `dismiss` read and write `sessionStorage` through a passed
+  storage object.
+
+`CompareView` draws one SVG per picture in the frame, from one `compareModel` viewBox, with the lot outline
+and "where it stood" in a separate SVG on top that never changes with the year. A crossfade keeps the
+previous picture underneath for 400 ms and fades the new one in (CSS animation, opacity). The lens is a
+circle whose inner SVG is the frame's own size, moved against the circle so the picture is in register; it
+is moved by `transform` from a `requestAnimationFrame` loop that eases toward the pointer. `touch-action:
+pan-y` on the frame leaves vertical scrolling to the browser. `LotPage` lays out three steps: step 1 and
+step 2 on the record sheet (the street picture under the years), step 3 below it, the actions and "What
+this does not tell you" beside it (after step 2 on a phone). `Watchman.tsx` draws him on the pages that
+ask for him, with the slip lifted by `liftAbove` against the page's focusable controls.
+
+Properties added:
+
+- P14 [PBT] `yearStops`: in time order, no duplicate key, ends with Today, never an imagined view.
+- P15 [PBT] `lensLayerFor`: never the layer of the chosen stop, never an imagined view, always Today for a
+  plan or a photograph.
+- P16 [PBT] `liftAbove`: the lifted slip overlaps no control, and an unobstructed slip is not moved.
+- P17 [PBT] Every watchman line has no banned word and is at most 90 characters; none holds a digit other
+  than the example address.
+- P18 [PBT] The ledger message names an address that is in the address book (real data), and the message
+  has no banned word.

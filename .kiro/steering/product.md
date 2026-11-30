@@ -42,9 +42,10 @@ curious residents and local-history teachers, who get the same page.
      plans letter this lot “Coal & Wood Yard”."), and the tag as a rubber stamp. The tag is one of "Past industrial use
      recorded", "Industrial use recorded next to this lot", "No industrial use lettered on these
      plans", "Not covered yet" (the inscription then reads "NOT DUG YET").
-   - A compare view: one map, a draggable divider, the old plan (untouched scan, lot outlined) on the
-     left and today (City building outlines and lot lines) on the right, a switch between the two
-     plans. Keyboard and touch work.
+   - A then-and-now frame (session 057): one picture, the lot outlined, and under it a row of years
+     (one stop for each plan, then 1939, then Today). Choosing a year crossfades the picture. Holding
+     the pointer, a finger or the "Show today underneath" button over it shows what stands there today
+     (or, from Today, the first plan) inside a lantern lens. Keyboard and touch work.
    - "What the plans show": one row per plan and one for today, each with its lettering crop and a
      line ("1911: Coal & Wood Yard, J. W. Corson & Co.").
    - "What this does not tell you": today's soil, water or structure; "Buried screens; it doesn't
@@ -65,8 +66,9 @@ it (2A to 2D Percy St, 549 King St E, 37 Sumach St). The page computes this; not
 
 ### Pictures (session 055)
 
-The compare view can show real aerial photographs (today, 1939) and views imagined from the plans.
-Rules for every picture:
+The then-and-now frame can show real aerial photographs (today, 1939). A view imagined from the plans
+is shown only as the labelled picture "As it may have looked", under the years inside the record sheet,
+never inside the then-and-now frame. Rules for every picture:
 
 1. A real photograph is labelled with its year and "aerial photograph, City of Toronto". An imagined
    view is labelled "Imagined from the <plan> plan. Not a photograph." in the caption, every time it
@@ -188,6 +190,8 @@ condition. Outside the coverage area, say "Not reconstructed yet." Nothing else.
 17. **The dig is presentation.** The dig sequence and the reveal show nothing the Result does not show.
     Every slip, inscription and caption is built from the same `buildLotCheck` view model and passes
     the same sentence check. They never imply a computation in progress, and the How page says so.
+    The watchman (session 057), the small ghost who guides a visitor, is decoration under the same rule:
+    his lines say what to do next and never state a finding, a use, a year or a tag.
 
 ## Tone
 
