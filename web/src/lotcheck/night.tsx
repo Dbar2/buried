@@ -7,6 +7,7 @@ export const ART = {
   skyline: '/lotcheck/art/skyline.webp',
   spade: '/lotcheck/art/spade.webp',
   strata: '/lotcheck/art/strata.webp',
+  watchman: '/lotcheck/art/watchman.webp',
 } as const;
 
 /** Two layers of fog at the foot of the page. They drift sideways (transform only) and stop under reduced motion. */

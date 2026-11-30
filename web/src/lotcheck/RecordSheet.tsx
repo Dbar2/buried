@@ -2,6 +2,16 @@ import * as copy from './copy';
 import type { Inscription } from './lotCheck';
 import { ART } from './night';
 
+/** A numbered step heading in the kicker style (requirement 13.11): "1 What stood here". */
+export function StepLabel({ step, id }: { step: keyof typeof copy.STEPS; id: string }) {
+  const s = copy.STEPS[step];
+  return (
+    <h2 id={id} className="lc-step-label" data-testid={`lc-step-${s.number}`}>
+      <span className="lc-step-no">{s.number}</span> {s.heading}
+    </h2>
+  );
+}
+
 /**
  * The verdict tag as a rubber stamp (session 053): the same words as the tag, in `--stamp` ink with a double border,
  * rotated a little. The SVG turbulence filter roughens it once, as a static filter. Under reduced motion it is in place.

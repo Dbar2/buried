@@ -1,0 +1,59 @@
+/**
+ * The watchman (spec 08 requirement 14): which line he says, when, and whether he has been sent away. Pure, so a
+ * test can read every rule. He says what to do next and never a finding; the lines are fixed copy (`copy.ts`).
+ */
+import { WATCHMAN } from './copy';
+import type { LotTag } from './copy';
+
+/** After this long with nothing typed on the Landing he suggests an address (requirement 14.3). */
+export const IDLE_MS = 12000;
+
+export type Situation =
+  | { page: 'landing'; typed: boolean; idle: boolean }
+  | { page: 'result'; tag: LotTag; lensUsed: boolean }
+  | { page: 'not_dug' }
+  | { page: 'not_found' }
+  | { page: 'quiet' };
+
+/** The line for a situation, or null when he has nothing to say. During the dig and on the other pages he is not shown at all (`quiet`). */
+export function watchmanLine(s: Situation): string | null {
+  switch (s.page) {
+    case 'landing':
+      // Once the visitor has typed, he keeps quiet: the field has its own message.
+      return s.typed ? null : s.idle ? WATCHMAN.landingIdle : WATCHMAN.landing;
+    case 'result':
+      if (s.lensUsed) return WATCHMAN.lensUsed;
+      // "Found something" is said only where the plans letter a use on or next to the lot; a quiet lot gets the plain line.
+      return s.tag === 'no_industrial' ? WATCHMAN.resultQuiet : WATCHMAN.result;
+    case 'not_dug':
+      return WATCHMAN.notDug;
+    case 'not_found':
+      return WATCHMAN.notFound;
+    default:
+      return null;
+  }
+}
+
+/** True once the Landing has waited `IDLE_MS` with nothing typed. */
+export const idleDue = (elapsedMs: number, typed: boolean): boolean => !typed && elapsedMs >= IDLE_MS;
+
+export const DISMISSED_KEY = 'buried.watchman.dismissed';
+
+export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** Whether the visitor has sent him away for this visit. A storage that throws (a private window) counts as not dismissed. */
+export function isDismissed(storage: StorageLike | null): boolean {
+  try {
+    return storage?.getItem(DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function dismiss(storage: StorageLike | null): void {
+  try {
+    storage?.setItem(DISMISSED_KEY, '1');
+  } catch {
+    // Without storage he comes back on the next page; that is all.
+  }
+}

@@ -48,6 +48,15 @@
   outline-color: var(--ink);
 }
 
+/* The watchman's slip is paper too (session 057). */
+.lc-slip a {
+  color: var(--ink);
+}
+
+.lc-slip :focus-visible {
+  outline-color: var(--ink);
+}
+
 [hidden] {
   display: none !important;
 }
@@ -173,6 +182,23 @@
   color: var(--parchment);
 }
 
+/* The ledger message for an address that matches nothing: "2A Percy St" in it is a button that fills the field. */
+.lc-ledger {
+  font-family: var(--font-heading);
+  font-style: italic;
+}
+
+.lc-ledger-fill {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  margin: -12px 0;
+  padding: 12px 2px;
+}
+
 /* The Dig button: the label goes down 1 px, like a spade going in. */
 .lc-dig-label {
   display: inline-block;
@@ -182,6 +208,46 @@
 .lc-dig-button:hover .lc-dig-label,
 .lc-dig-button:focus-visible .lc-dig-label {
   transform: translateY(1px);
+}
+
+/* A press flares the lantern for 150 ms: a ring round the button, and a bright wash on a lit lot (opacity only). */
+.lc-dig-button {
+  position: relative;
+}
+
+.lc-dig-button::after {
+  border: 2px solid var(--lantern);
+  content: '';
+  inset: -6px;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.lc-dig-button.lc-flaring::after {
+  animation: lc-flare-fade 0.15s ease-out;
+}
+
+.lc-lot-flare {
+  fill: var(--lantern);
+  fill-opacity: 0.85;
+  opacity: 0;
+  pointer-events: none;
+  stroke: none;
+}
+
+.lc-lot[data-flare='true'] .lc-lot-flare {
+  animation: lc-flare-fade 0.15s ease-out;
+}
+
+@keyframes lc-flare-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 .lc-landing .lc-fact {
@@ -755,7 +821,7 @@
 /* ---------- the Result: the record lying on the table (spec 08 requirement 10) ---------- */
 
 .lc-result {
-  max-width: 1180px;
+  max-width: 1320px;
   padding: 28px 40px 56px;
   position: static;
 }
@@ -807,7 +873,7 @@
     lc-rise 0.6s ease-out backwards,
     lc-nudge 0.14s 1.12s ease-out;
   background: url('/lotcheck/art/paper.webp') center / 100% 100% no-repeat;
-  padding: 5.5% 8% 6%;
+  padding: 5.5% 6% 6%;
   position: relative;
 }
 
@@ -819,6 +885,75 @@
 
 .lc-record .lc-not-clearance {
   text-align: center;
+}
+
+/* The three steps (session 057): a small numbered label in the kicker style. */
+.lc-step-label {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  gap: var(--space-2);
+  letter-spacing: 0.16em;
+  margin: 0 0 var(--space-2);
+  text-transform: uppercase;
+}
+
+.lc-step-no {
+  align-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  display: inline-flex;
+  font-family: var(--font-mono);
+  height: 1.7em;
+  justify-content: center;
+  letter-spacing: 0;
+  width: 1.7em;
+}
+
+.lc-record .lc-step-stood .lc-inscription {
+  margin-top: 26px;
+}
+
+.lc-record .lc-compare-section {
+  border-top: 1px solid var(--rule);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+}
+
+/* Step 3 lies on the dark page under the record sheet. */
+.lc-proof {
+  border-top: 1px solid var(--rule);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+}
+
+.lc-proof .lc-step-label {
+  color: var(--parchment-dim);
+}
+
+.lc-proof .lc-section {
+  border-top: 0;
+  padding: var(--space-2) 0 0;
+}
+
+.lc-proof .lc-rows {
+  display: grid;
+  gap: 0 var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.lc-proof .lc-provenance {
+  margin-top: var(--space-4);
+}
+
+/* The button and the limits sit beside the sheet and stay in view while the sheet is read. */
+.lc-side {
+  align-self: start;
+  position: sticky;
+  top: 16px;
 }
 
 .lc-record .lc-section {
@@ -844,17 +979,17 @@
   max-width: 640px;
 }
 
-/* "As it may have looked" (session 055): on the dark page, under the record, a postcard with a thin parchment border and
-   a slight tilt that straightens on hover. */
+/* "As it may have looked" (session 055, moved under the years in session 057): on the record sheet, a postcard with a thin
+   ink border and a slight tilt that straightens on hover. */
 .lc-imagined {
   padding-top: var(--space-4);
 }
 
 .lc-postcard {
   background: var(--parchment);
-  border: 1px solid var(--parchment);
+  border: 1px solid var(--ink);
   margin: var(--space-3) 0 0;
-  max-width: 460px;
+  max-width: 620px;
   padding: 8px 8px 10px;
   transform: rotate(1deg);
   transition: transform 0.3s ease-out;
@@ -1136,7 +1271,116 @@
   color: var(--parchment);
 }
 
+/* ---------- the watchman (session 057) ---------- */
+
+.lc-watchman {
+  align-items: flex-end;
+  bottom: 0;
+  display: flex;
+  gap: 4px;
+  left: 8px;
+  pointer-events: none;
+  position: fixed;
+  z-index: 40;
+}
+
+.lc-watchman-figure {
+  animation:
+    lc-watch-in 0.5s ease-out backwards,
+    lc-bob 4s 0.5s ease-in-out infinite alternate;
+  display: block;
+  height: 88px;
+  width: auto;
+}
+
+/* The slip lifts (translate) when it would cover a control; its own unfold is on the inner element. */
+.lc-slip-lift {
+  margin-bottom: 36px;
+  transition: transform 0.15s ease-out;
+}
+
+.lc-slip {
+  align-items: flex-start;
+  animation: lc-unfold 0.2s 0.5s ease-out backwards;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  display: flex;
+  max-width: min(320px, calc(100vw - 96px));
+  pointer-events: auto;
+  transform-origin: left bottom;
+}
+
+.lc-slip-body {
+  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+}
+
+.lc-slip-text {
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-style: italic;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.lc-slip-text + a {
+  display: inline-block;
+  margin-top: var(--space-1);
+}
+
+.lc-slip-close {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font: inherit;
+  font-size: 1.25rem;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
+}
+
+.lc-slip-close:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
+}
+
+/* A page for a place with no records: the way back stays in the page when the watchman has been sent away. */
+.lc-lost {
+  margin: 0 auto;
+  max-width: 720px;
+  padding: 80px 24px 120px;
+  position: relative;
+}
+
+.lc-lost h1 {
+  font-size: 2.25rem;
+  margin: var(--space-2) 0 var(--space-3);
+}
+
 /* ---------- keyframes ---------- */
+
+@keyframes lc-watch-in {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+@keyframes lc-bob {
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes lc-unfold {
+  from {
+    opacity: 0;
+    transform: scale(0.6, 0.2);
+  }
+}
 
 /* ---------- the How page, at night ---------- */
 
@@ -1372,8 +1616,8 @@
   }
 
   .lc-record {
-    margin: var(--space-3) 8px 0;
-    padding: 9% 6% 7%;
+    margin: var(--space-3) 4px 0;
+    padding: 9% 4% 7%;
   }
 
   .lc-stamp {
@@ -1392,25 +1636,26 @@
     font-size: 1.75rem;
   }
 
-  .lc-record .lc-compare-section .lc-switch,
-  .lc-record .lc-compare-section .lc-compare-note,
-  .lc-record .lc-compare-section .lc-section-heading {
-    margin-left: 0;
-    margin-right: 0;
-  }
-
-  .lc-record .lc-switch,
-  .lc-record .lc-compare-note {
-    padding-left: 0;
-    padding-right: 0;
-  }
-
   .lc-skyline {
     height: 150px;
   }
 
+  .lc-watchman-figure {
+    height: 64px;
+  }
+
+  .lc-slip-lift {
+    margin-bottom: 26px;
+  }
+
   .lc-landing .lc-headline {
     font-size: 2.25rem;
+  }
+}
+
+@media print {
+  .lc-watchman {
+    display: none !important;
   }
 }
 

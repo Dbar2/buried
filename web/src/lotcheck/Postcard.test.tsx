@@ -10,7 +10,6 @@ const VIEW: ImaginedView = {
   planSource: 'fip_v3_1911_229',
   planName: 'the 1911 plan',
   about: 'about 1911',
-  topdown: null,
   street: { src: '/lotcheck/imagined/coal-yard-street.jpg', widthPx: 1200, heightPx: 800, caption: 'The coal and wood yard of J. W. Corson & Co.' },
   note: null,
 };

@@ -16,12 +16,14 @@ import * as copy from './copy';
 import type { LotCheck, PlanRow, TodayRow, UseLine } from './lotCheck';
 import { LetteringCrop } from './LetteringCrop';
 import { ART, Fog, RegistrationCrosses } from './night';
-import { InscriptionBlock, Stamp } from './RecordSheet';
+import { InscriptionBlock, StepLabel, Stamp } from './RecordSheet';
 import { onLotFeatureIds, viewsOnLot } from './photos';
 import { Postcards } from './Postcard';
 import { usePictures } from './usePictures';
 import type { Pictures } from './usePictures';
 import { useLotData, useBuildings } from './useLotData';
+import { Watchman } from './WatchmanFigure';
+import { watchmanLine } from './watchman';
 import '../styles/lotcheck.css';
 import '../styles/night.css';
 
@@ -115,7 +117,7 @@ function Row({ row, index, showCrop, todayPending }: { row: PlanRow | TodayRow; 
 type Prepared = { loaded: LoadedData; lots: Layer; buildings: Layer; addresses: Layer };
 type BodyData = Prepared & { pictures: Pictures };
 
-function Body({ check, data, afterPaint }: { check: Extract<LotCheck, { kind: 'check' }>; data: BodyData; afterPaint: boolean }) {
+function Body({ check, data, afterPaint, onLensUsed }: { check: Extract<LotCheck, { kind: 'check' }>; data: BodyData; afterPaint: boolean; onLensUsed: () => void }) {
   const phone = usePhone();
   const [copied, setCopied] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
@@ -178,80 +180,71 @@ function Body({ check, data, afterPaint }: { check: Extract<LotCheck, { kind: 'c
           {afterPaint ? <img className="lc-lantern lc-lantern-result" src={ART.lantern} alt="" width={311} height={640} decoding="async" /> : null}
           <div className="lc-record lc-on-paper" data-testid="lc-record">
             <Stamp text={v.tagText} />
-            <InscriptionBlock inscription={v.inscription} />
-            {v.sentences.map((s, i) => (
-              <p key={i} className="lc-sentence" data-testid="lc-sentence">
-                {s.text}
-              </p>
-            ))}
-            {v.notClearance ? (
-              <p className="lc-not-clearance" data-testid="lc-not-clearance">
-                {v.notClearance}
-              </p>
-            ) : null}
-            <section className="lc-section lc-compare-section" aria-labelledby="lc-compare-heading">
-              <h2 id="lc-compare-heading" className="visually-hidden">
-                The plan and today
-              </h2>
+            <section className="lc-step lc-step-stood" aria-labelledby="lc-step-stood-heading" data-testid="lc-step-stood">
+              <StepLabel step="stood" id="lc-step-stood-heading" />
+              <InscriptionBlock inscription={v.inscription} />
+              {v.sentences.map((s, i) => (
+                <p key={i} className="lc-sentence" data-testid="lc-sentence">
+                  {s.text}
+                </p>
+              ))}
+              {v.notClearance ? (
+                <p className="lc-not-clearance" data-testid="lc-not-clearance">
+                  {v.notClearance}
+                </p>
+              ) : null}
+            </section>
+            <section className="lc-step lc-compare-section" aria-labelledby="lc-compare-heading" data-testid="lc-step-then">
+              <StepLabel step="then" id="lc-compare-heading" />
               <CompareView
                 plans={plans}
                 lot={lot}
                 buildings={buildings}
                 lots={lotLines}
                 stood={stood}
-                intro
                 loadPlan={afterPaint}
                 aspect={phone ? 1 : 4 / 3}
                 pictures={data.pictures}
-                imagined={imagined}
                 onPlanReady={onPlanReady}
+                onLensUsed={onLensUsed}
               />
+              {/* "As it may have looked": directly under the years, on the record sheet (requirement 13.10). */}
+              <Postcards views={imagined} load={planReady} />
             </section>
           </div>
-          <section className="lc-provenance" aria-label={copy.SECTION.provenance} data-testid="lc-provenance">
-            <ul>
-              {check.provenance.attribution.map((a) => (
-                <li key={a}>{a}</li>
-              ))}
-              {check.provenance.position ? (
-                <li className="mono" data-testid="lc-position">
-                  {check.provenance.position.text}
-                </li>
-              ) : null}
-              {check.provenance.traced.map((s) => (
-                <li key={s.text}>{s.text}</li>
-              ))}
-              {check.provenance.review.map((s) => (
-                <li key={s.text}>{s.text}</li>
-              ))}
-            </ul>
+          <section className="lc-proof" aria-labelledby="lc-proof-heading" data-testid="lc-proof">
+            <StepLabel step="proof" id="lc-proof-heading" />
+            <section className="lc-section lc-plans" aria-labelledby="lc-plans-heading">
+              <h3 id="lc-plans-heading" className="lc-section-heading">
+                {copy.SECTION.plans}
+              </h3>
+              <ul className="lc-rows">
+                {check.rows.map((row, i) => (
+                  <Row key={row.kind === 'plan' ? row.sourceId : 'today'} row={row} index={i} showCrop={afterPaint} todayPending={data.buildings === undefined} />
+                ))}
+              </ul>
+            </section>
+            <section className="lc-provenance" aria-label={copy.SECTION.provenance} data-testid="lc-provenance">
+              <ul>
+                {check.provenance.attribution.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+                {check.provenance.position ? (
+                  <li className="mono" data-testid="lc-position">
+                    {check.provenance.position.text}
+                  </li>
+                ) : null}
+                {check.provenance.traced.map((s) => (
+                  <li key={s.text}>{s.text}</li>
+                ))}
+                {check.provenance.review.map((s) => (
+                  <li key={s.text}>{s.text}</li>
+                ))}
+              </ul>
+            </section>
           </section>
-          {/* "As it may have looked": after the plan and the provenance, so the one-page record button stays close to the plan. */}
-          <Postcards views={imagined} load={planReady} />
         </div>
         <div className="lc-side">
-          <section className="lc-section lc-plans" aria-labelledby="lc-plans-heading">
-            <h2 id="lc-plans-heading" className="lc-section-heading">
-              {copy.SECTION.plans}
-            </h2>
-            <ul className="lc-rows">
-              {check.rows.map((row, i) => (
-                <Row key={row.kind === 'plan' ? row.sourceId : 'today'} row={row} index={i} showCrop={afterPaint} todayPending={data.buildings === undefined} />
-              ))}
-            </ul>
-          </section>
-          <section className="lc-section lc-cannot" aria-labelledby="lc-cannot-heading">
-            <h2 id="lc-cannot-heading" className="lc-section-heading">
-              {copy.SECTION.cannotTell}
-            </h2>
-            <p>
-              <strong>{check.cannotTell.screens.text}</strong>
-            </p>
-            <p>{check.cannotTell.soil.text}</p>
-            <p>
-              {check.cannotTell.locate.lead.text} <a href={check.cannotTell.locate.link.url}>{check.cannotTell.locate.link.text}</a>.
-            </p>
-          </section>
           <section className="lc-section lc-actions" aria-label="Actions">
             <a className="lc-button" href={check.links.print} data-testid="lc-download">
               {copy.ACTIONS.download}
@@ -272,6 +265,18 @@ function Body({ check, data, afterPaint }: { check: Extract<LotCheck, { kind: 'c
                 {copy.ACTIONS.block}
               </a>
             ) : null}
+          </section>
+          <section className="lc-section lc-cannot" aria-labelledby="lc-cannot-heading">
+            <h2 id="lc-cannot-heading" className="lc-section-heading">
+              {copy.SECTION.cannotTell}
+            </h2>
+            <p>
+              <strong>{check.cannotTell.screens.text}</strong>
+            </p>
+            <p>{check.cannotTell.soil.text}</p>
+            <p>
+              {check.cannotTell.locate.lead.text} <a href={check.cannotTell.locate.link.url}>{check.cannotTell.locate.link.text}</a>.
+            </p>
           </section>
         </div>
       </div>
@@ -305,6 +310,14 @@ export function LotPage() {
   }, [ready, lotId, buildingsLayer]);
 
   const address = check?.kind === 'check' ? (check.title.text === 'This lot' ? null : check.title.text) : null;
+  const [lensUsed, setLensUsed] = useState(false);
+  const onLensUsed = useCallback(() => setLensUsed(true), []);
+  const said =
+    check?.kind === 'check'
+      ? watchmanLine({ page: 'result', tag: check.verdict.tag, lensUsed })
+      : check?.kind === 'not_covered' || (lotId === null && prepared !== null)
+        ? watchmanLine({ page: 'not_dug' })
+        : null;
 
   return (
     <main className="lc-result" data-testid="lc-result">
@@ -329,8 +342,9 @@ export function LotPage() {
         </p>
       ) : null}
       {check?.kind === 'check' && prepared ? (
-        <Body check={check} data={{ ...prepared, buildings: buildingsLayer, pictures }} afterPaint={afterPaint} />
+        <Body check={check} data={{ ...prepared, buildings: buildingsLayer, pictures }} afterPaint={afterPaint} onLensUsed={onLensUsed} />
       ) : null}
+      <Watchman line={said} />
     </main>
   );
 }

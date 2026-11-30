@@ -28,8 +28,8 @@ export const COULD_NOT_PRODUCE = 'This check could not be produced.';
 /** The row of a plan whose lettering holds a word this site does not print. */
 export const WORDING_NOT_REPRODUCED = 'Its wording is not reproduced here. The crop shows it as lettered.';
 
-/** The line under a use that the Industrial list matched: "Counts as industrial use (matched: coal)". */
-export const countsAsIndustrial = (matched: string): string => `Counts as industrial use (matched: ${matched})`;
+/** The line under a use that the Industrial list matched (session 057; it was "Counts as industrial use (matched: coal)"). */
+export const countsAsIndustrial = (matched: string): string => (matched.includes(' ') ? `The words "${matched}" are on our industrial list.` : `The word "${matched}" is on our industrial list.`);
 
 export const LOADING_PLAN = 'Loading the plan.';
 export const LOADING_PICTURE = 'Loading the picture.';
@@ -59,6 +59,51 @@ export const SECTION = {
   cannotTell: 'What this does not tell you',
   provenance: 'Where this comes from',
 } as const;
+
+/** The three steps of the Result (requirement 13.11): a number and a heading, in the kicker style. */
+export const STEPS = {
+  stood: { number: '1', heading: 'What stood here' },
+  then: { number: '2', heading: 'Then and now' },
+  proof: { number: '3', heading: 'The proof' },
+} as const;
+
+/** The row of years and the lantern lens (requirement 13). */
+export const YEARS = {
+  groupLabel: 'Years',
+  instruction: 'Step through the years. Hold the lantern over the picture to see what stands there today.',
+  instructionToday: 'Hold the lantern over the picture to see what stood here.',
+  showToday: 'Show today underneath',
+  showPlan: 'Show the plan underneath',
+} as const;
+
+/**
+ * The watchman's lines (requirement 14.3), exactly as the brief gives them. He says what to do next and never a
+ * finding. One line is added for a Result with nothing lettered on the lot (`resultQuiet`): "Found something" would
+ * contradict the stamp there.
+ */
+export const WATCHMAN = {
+  landing: "Evening. Type an address, or pick a lot that glows. I'll hold the lantern.",
+  landingIdle: 'Not sure? Try 2A Percy St.',
+  result: 'Found something. Step through the years, then hold my lantern over the picture.',
+  resultQuiet: 'Step through the years, then hold my lantern over the picture.',
+  lensUsed: "That's today, showing through.",
+  notDug: "My spade hasn't reached this far. One block so far, and I'm only one ghost.",
+  notFound: 'Nothing down this hole. Back to the street?',
+} as const;
+
+/** The address the watchman suggests. It is an address in the committed address points (a test checks). */
+export const WATCHMAN_EXAMPLE = '2A Percy St';
+export const WATCHMAN_UI = {
+  name: 'The watchman',
+  close: 'Dismiss the watchman',
+  backToStreet: 'Back to the street',
+  notFoundKicker: 'There is no page here',
+  notFoundHeading: 'This address leads nowhere.',
+} as const;
+
+/** The message under the address field when nothing matches (requirement 14.6): lead, then the example as a button, then the full stop. */
+export const LEDGER_LEAD = 'Nobody by that name in my ledger. I only haunt one block so far: try ';
+export const ledgerMessage = (example: string): string => `${LEDGER_LEAD}${example}.`;
 
 export const ACTIONS = {
   download: 'Download the one-page record',
@@ -121,6 +166,11 @@ export const ALL_FIXED_COPY: readonly string[] = [
   CANNOT_TELL_SOIL,
   NOT_A_LOCATE_LEAD,
   ...Object.values(SECTION),
+  ...Object.values(STEPS).map((s) => s.heading),
+  ...Object.values(YEARS),
+  ...Object.values(WATCHMAN),
+  ...Object.values(WATCHMAN_UI),
+  ledgerMessage(WATCHMAN_EXAMPLE),
   ...Object.values(ACTIONS),
   ...Object.values(LANDING),
   ...Object.values(SUGGEST),

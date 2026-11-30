@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { PolygonalGeometry } from '../evidence';
 import { ringsOf } from '../report/cropPlan';
-import { layerChoices, onLotFeatureIds, parseImagined, parsePhotos, viewsOnLot } from './photos';
+import { onLotFeatureIds, parseImagined, parsePhotos, viewsOnLot, yearStops } from './photos';
 import { checkLot, realWorld } from './testing/realWorld';
 
 const read = (path: string): unknown => JSON.parse(readFileSync(resolve(__dirname, '../../public/lotcheck', path), 'utf8'));
@@ -16,17 +16,17 @@ describe('the pictures on the committed data', () => {
   const photos = parsePhotos(read('aerial/aerial.json'));
   const { views } = parseImagined(read('imagined/imagined.json'));
 
-  it('2A Percy St is offered the coal yard view, and the Then choices are the plans, the 1939 photo and that view', async () => {
+  it('2A Percy St is offered the coal yard view, and the years are the plans, 1939 and Today', async () => {
     const w = await realWorld();
     const c = checkLot(w, '5451729');
     if (c.kind !== 'check') throw new Error('no check');
     const offered = viewsOnLot(onLotFeatureIds(c.rows), views);
     expect(offered.map((v) => v.slug)).toEqual(['coal-yard']);
     const lot = ringsOf(w.lots.features.find((f) => f.id === '5451729')?.geometry as PolygonalGeometry);
-    const plans = c.compare.planSourceIds.map((id) => ({ sourceId: id, planName: id, label: id }));
-    const choices = layerChoices({ plans, lot, photos, onLotViews: offered });
-    expect(choices.then.map((t) => t.label)).toEqual(['fip_v3_1911_229', 'fip_v3_1935_229', '1939 photo', 'Imagined, about 1911']);
-    expect(choices.now.map((n) => n.label)).toEqual(['Today, photo', 'Today, outlines']);
+    const plans = c.compare.planSourceIds.map((id) => ({ sourceId: id, planName: id, label: id, years: id }));
+    const { stops } = yearStops({ plans, lot, photos });
+    expect(stops.map((s) => s.year)).toEqual(['fip_v3_1911_229', 'fip_v3_1935_229', '1939', 'Today']);
+    expect(stops.map((s) => s.label)).toEqual(['fire-insurance plan', 'fire-insurance plan', 'aerial photograph', 'aerial photograph']);
   });
 
   it('for every lot: an offered view is about a use on the lot; a lot with industrial use only next to it is offered none; the photographs hold the lot', async () => {
@@ -50,8 +50,8 @@ describe('the pictures on the committed data', () => {
         expect(offered, `${lotFeature.id} is next to a recorded site only`).toEqual([]);
       }
       const lot = ringsOf(lotFeature.geometry as PolygonalGeometry);
-      const choices = layerChoices({ plans: [], lot, photos, onLotViews: offered });
-      if (choices.todayPhoto !== null && choices.thenPhotos.length > 0) heldLots += 1;
+      const { todayPhoto, thenPhotos } = yearStops({ plans: [], lot, photos });
+      if (todayPhoto !== null && thenPhotos.length > 0) heldLots += 1;
     }
     console.info('pictures on the committed data', JSON.stringify({ lots: total, withImagined: offeredLots, nextDoorOnly: nextDoorLots, photosHoldLot: heldLots }), JSON.stringify(examples));
     expect(offeredLots).toBeGreaterThan(0);

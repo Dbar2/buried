@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkSentence, findBannedWords, INDUSTRIAL_ENTRIES } from '../evidence';
 import type { SourceRegistry } from '../evidence';
 import { makeSource, P1911, P1935 } from '../evidence/testing/fixtures';
-import { ALL_FIXED_COPY, countsAsIndustrial, coverageSentences, coverageText, plansSlot } from './copy';
+import { ALL_FIXED_COPY, countsAsIndustrial, coverageSentences, coverageText, LEDGER_LEAD, ledgerMessage, plansSlot, WATCHMAN, WATCHMAN_EXAMPLE, YEARS } from './copy';
 
 describe('lot check copy', () => {
   it('has no banned word in any fixed string', () => {
@@ -24,8 +24,44 @@ describe('lot check copy', () => {
   });
 
   it('says what a matched use counts as, in words a visitor understands', () => {
-    expect(countsAsIndustrial('coal')).toBe('Counts as industrial use (matched: coal)');
+    expect(countsAsIndustrial('coal')).toBe('The word "coal" is on our industrial list.');
+    expect(countsAsIndustrial('machine shop')).toBe('The words "machine shop" are on our industrial list.');
     for (const entry of INDUSTRIAL_ENTRIES) expect(findBannedWords(countsAsIndustrial(entry)), entry).toEqual([]);
+  });
+
+  // P17: the watchman says what to do next. No banned word, at most 90 characters, no finding.
+  it('P17: every watchman line is short, has no banned word and states no finding', () => {
+    const lines = Object.values(WATCHMAN);
+    expect(lines.length).toBe(7);
+    for (const line of lines) {
+      expect(line.length, line).toBeLessThanOrEqual(90);
+      expect(findBannedWords(line), line).toEqual([]);
+      // No year, no tag word, no lettered use of the evidence.
+      expect(line.replace(WATCHMAN_EXAMPLE, ''), line).not.toMatch(/\d/);
+      expect(line, line).not.toMatch(/industrial|coal|yard|stood|lettered|recorded|plan\b/i);
+    }
+    for (const entry of INDUSTRIAL_ENTRIES) for (const line of lines) expect(line.toLowerCase().includes(entry), `${entry} in ${line}`).toBe(false);
+  });
+
+  it('gives the exact lines the brief asks for', () => {
+    expect(WATCHMAN.landing).toBe("Evening. Type an address, or pick a lot that glows. I'll hold the lantern.");
+    expect(WATCHMAN.landingIdle).toBe('Not sure? Try 2A Percy St.');
+    expect(WATCHMAN.result).toBe('Found something. Step through the years, then hold my lantern over the picture.');
+    expect(WATCHMAN.lensUsed).toBe("That's today, showing through.");
+    expect(WATCHMAN.notDug).toBe("My spade hasn't reached this far. One block so far, and I'm only one ghost.");
+    expect(WATCHMAN.notFound).toBe('Nothing down this hole. Back to the street?');
+  });
+
+  it('P18: the ledger message names the example, ends with it, and has no banned word', () => {
+    expect(ledgerMessage(WATCHMAN_EXAMPLE)).toBe('Nobody by that name in my ledger. I only haunt one block so far: try 2A Percy St.');
+    expect(ledgerMessage(WATCHMAN_EXAMPLE).startsWith(LEDGER_LEAD)).toBe(true);
+    expect(findBannedWords(ledgerMessage(WATCHMAN_EXAMPLE))).toEqual([]);
+  });
+
+  it('words the years row and the instruction as the brief gives them', () => {
+    expect(YEARS.instruction).toBe('Step through the years. Hold the lantern over the picture to see what stands there today.');
+    expect(YEARS.instructionToday).toBe('Hold the lantern over the picture to see what stood here.');
+    expect(YEARS.showToday).toBe('Show today underneath');
   });
 
   it('names plans by their plain years, once each', () => {

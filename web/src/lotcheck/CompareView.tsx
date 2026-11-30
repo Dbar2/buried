@@ -1,21 +1,21 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
+import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import { makeSheetTransform } from '../block/sheetTransform';
 import { compareModel } from './compare';
 import type { CompareTile, WorldPolygon } from './compare';
-import { chipsFit, clampPercent, DIVIDER_START, dividerForKey, dividerForPointer, dividerLabel } from './divider';
 import * as copy from './copy';
-import { APPROXIMATE_NOTE, layerCaption, layerChoices, NOW_OUTLINES_LABEL, NOW_PHOTO_LABEL, photoPlacement, placementText } from './photos';
-import type { ImaginedView, NowShown, Photo, ThenShown } from './photos';
+import { clampToFrame, easeToward, LENS_EASE_MS, LENS_RADIUS_PX, lensRadius } from './lens';
+import { APPROXIMATE_NOTE, defaultStop, frameCaption, layerKey, lensLabel, lensLayerFor, photoPlacement, placementText, tilePlacement, yearStops } from './photos';
+import type { FrameShown, StopLayer } from './photos';
 import type { Pictures } from './usePictures';
 
 export type ComparePlan = {
   sourceId: string;
-  /** "the 1911 plan", for the slider's name and the announcement. */
+  /** "the 1911 plan", for the announcement. */
   planName: string;
-  /** "1911 plan", for the switch and the corner chip. */
+  /** "1911 plan". */
   label: string;
-  /** "1911", "1931-35": for the caption under the view. Taken from `label` when not given. */
+  /** "1911", "1931-35": the year the stop shows large. Taken from `label` when not given. */
   years?: string;
   tile: CompareTile & { src: string };
 };
@@ -25,441 +25,368 @@ export type CompareViewProps = {
   lot: WorldPolygon;
   buildings: readonly WorldPolygon[];
   lots: readonly WorldPolygon[];
-  /** The outlines of the lettered uses on the lot, drawn faint and dashed on today's side ("where it stood"). */
+  /** The outlines of the lettered uses on the lot, drawn faint and dashed on top of every picture ("where it stood"). */
   stood?: readonly WorldPolygon[];
-  /** Play the one sweep of the divider, from the right edge to the middle, once the plan is in (session 053). Never under reduced motion. */
-  intro?: boolean;
   /** False until the page's text is on screen: the plan is requested only after that (requirement 1.4). */
   loadPlan: boolean;
   /** Frame width over height. Wide screens 4 to 3, phones 1 (design.md "Compare view"). */
   aspect?: number;
-  /** The aerial photographs (session 055). Without them there is only the plan against today's outlines. */
+  /** The aerial photographs (session 055). Without them there is the plans and today's outlines. */
   pictures?: Pictures;
-  /** The imagined views about a lettered use ON this lot, from `viewsOnLot`. Never a view for a lot that is only next to a recorded site. */
-  imagined?: readonly ImaginedView[];
-  /** Called once when the plan tile has loaded (or failed): the pictures after it may be requested. */
+  /** Called once when the first plan's tile has loaded (or failed): the pictures after it may be requested. */
   onPlanReady?: () => void;
-  /** For tests: where the divider starts. */
-  initialDivider?: number;
-  initialPlan?: number;
+  /** Called once when the lens (or "Show today underneath") is first used: the watchman says something. */
+  onLensUsed?: () => void;
+  /** For tests: the stop the row starts on, by its place in the row. Default: the first plan. */
+  initialStop?: number;
 };
 
-const OUTLINE_CASING = 'lc-outline-casing';
-const OUTLINE = 'lc-outline';
 /** A frame that is less than this share past the sheet's map area gets no "edge of sheet" note. */
 const EDGE_NOTE_MIN_SHARE = 0.02;
+/** Choosing a year crossfades the frame in this long (requirement 13.4). */
+export const CROSSFADE_MS = 400;
 const clampTo = (v: number, low: number, high: number): number => Math.min(high, Math.max(low, v));
 const edgeNote = (sourceId: string): string => copy.edgeOfSheet(sourceId.split('_').pop() ?? '');
-
-/**
- * The compare view (spec 08 requirement 5, 11): one frame, the chosen Then layer left of the divider (a plan's
- * untouched tile by default, or the 1939 photograph, or an imagined view) and the chosen Now layer right of it (today's
- * photograph by default, or today's outlines), all in one viewBox from `compareModel`. The divider position is state
- * of this component alone: it sets a clip on the today layer and nothing else, so the outline and the viewBox
- * cannot move with it. The lot outline and "where it stood" are drawn last in each layer, so they sit on top of every
- * picture. A picture is requested only after the plan tile has loaded.
- */
-/** The sweep waits for the sheet to settle (rise 0.6 s, stamp at 1.0 s) and takes 1.1 s. Starts after the plan is in, or after 4 s whatever happens. */
-const SWEEP_AT_MS = 1300;
-const SWEEP_MS = 1100;
-const SWEEP_GIVE_UP_MS = 4000;
-
 const prefersReducedMotion = (): boolean => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const NO_VIEWS: readonly ImaginedView[] = [];
+type StackItem = { id: number; key: string; fade: boolean };
 
-export function CompareView({
-  plans,
-  lot,
-  buildings,
-  lots,
-  stood = [],
-  intro = false,
-  loadPlan,
-  aspect = 4 / 3,
-  pictures,
-  imagined = NO_VIEWS,
-  onPlanReady,
-  initialDivider = DIVIDER_START,
-  initialPlan = 0,
-}: CompareViewProps) {
+/**
+ * The then-and-now frame (spec 08 requirements 5.3, 11, 13): one picture at a time, chosen by a row of years under
+ * it. All pictures are drawn in the pixel frame of the first plan's tile from one `compareModel` viewBox, with the lot
+ * outline and "where it stood" in a separate layer on top, so the year (and the lens) can never move the outline or
+ * the viewBox. A lantern lens that follows the pointer shows the other layer in register: today over any plan or
+ * photograph, the first plan over Today. A picture is requested only after the first plan tile has loaded.
+ */
+export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan, aspect = 4 / 3, pictures, onPlanReady, onLensUsed, initialStop }: CompareViewProps) {
   const groupId = useId();
-  const [planIndex, setPlanIndex] = useState(Math.min(Math.max(initialPlan, 0), Math.max(plans.length - 1, 0)));
-  const [thenKey, setThenKey] = useState<string>(plans[Math.min(Math.max(initialPlan, 0), Math.max(plans.length - 1, 0))]?.sourceId ?? '');
-  const [nowKey, setNowKey] = useState<'photo' | 'outlines'>('photo');
-  // The sweep: the divider starts at the right edge and moves once to the middle. Reduced motion, or no `intro`, starts at the middle.
-  const [sweep, setSweep] = useState<'pending' | 'running' | 'done'>(() => (intro && !prefersReducedMotion() ? 'pending' : 'done'));
-  const [divider, setDivider] = useState(sweep === 'pending' ? 100 : clampPercent(initialDivider));
+  const clipId = groupId.replace(/[^a-zA-Z0-9]/g, '');
+  const years = useMemo(() => yearStops({ plans, lot, photos: pictures?.photos ?? [] }), [plans, lot, pictures?.photos]);
+  const { stops, todayPhoto, thenPhotos } = years;
+  const startKey = (initialStop !== undefined ? stops[initialStop] : undefined)?.key ?? defaultStop(stops)?.key ?? '';
+  const [yearKey, setYearKey] = useState(startKey);
+  const [underneath, setUnderneath] = useState(false);
   const [announcement, setAnnouncement] = useState('');
-  const [loaded, setLoaded] = useState<string | null>(null);
-  const [pictureLoaded, setPictureLoaded] = useState<ReadonlySet<string>>(() => new Set());
-  const [photoOn, setPhotoOn] = useState(false);
-  const [fit, setFit] = useState({ left: true, right: true });
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
+  const [lensVisible, setLensVisible] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
-  const leftChip = useRef<HTMLSpanElement>(null);
-  const rightChip = useRef<HTMLSpanElement>(null);
-  const dragging = useRef(false);
+  const lensEl = useRef<HTMLDivElement>(null);
+  const innerEl = useRef<HTMLDivElement>(null);
   const requested = useRef(new Set<string>());
   const readyTold = useRef(false);
+  const usedTold = useRef(false);
+  const target = useRef({ x: 0, y: 0 });
+  const current = useRef({ x: 0, y: 0 });
+  const size = useRef({ r: LENS_RADIUS_PX });
+  const raf = useRef(0);
 
-  const plan = plans[planIndex];
-  const choices = useMemo(
-    () => layerChoices({ plans, lot, photos: pictures?.photos ?? [], onLotViews: imagined }),
-    [plans, lot, pictures?.photos, imagined],
-  );
-  const thenChoice = choices.then.find((c) => c.key === thenKey) ?? choices.then[0];
-  const thenLayer = thenChoice?.layer;
-  const thenPhoto: Photo | null = thenLayer?.kind === 'photo' ? (choices.thenPhotos.find((p) => p.id === thenLayer.photoId) ?? null) : null;
-  const thenView: ImaginedView | null = thenLayer?.kind === 'imagined' ? (choices.views.find((v) => v.slug === thenLayer.slug) ?? null) : null;
-  const thenTopdown = thenView?.topdown ?? null;
-  const todayPhoto = nowKey === 'photo' ? choices.todayPhoto : null;
-  const photosPending = pictures !== undefined && pictures.status === 'pending';
+  const stop = stops.find((s) => s.key === yearKey) ?? defaultStop(stops);
+  const lensLayer = stop ? lensLayerFor(stop.layer, stops) : null;
+  const frameLayer: StopLayer | null = stop ? (underneath && lensLayer ? lensLayer : stop.layer) : null;
+  const frameKey = frameLayer ? layerKey(frameLayer) : '';
 
-  const model = useMemo(
-    () => (plan ? compareModel({ lot, tile: plan.tile, buildings, lots, stood, aspect, include: thenTopdown?.bounds }) : null),
-    [plan, lot, buildings, lots, stood, aspect, thenTopdown],
-  );
+  // One model per plan; the first plan's frame is the frame of every picture.
+  const models = useMemo(() => plans.map((p) => compareModel({ lot, tile: p.tile, buildings, lots, stood, aspect })), [plans, lot, buildings, lots, stood, aspect]);
+  const base = models[0];
+  const baseTransform = useMemo(() => (plans[0] ? makeSheetTransform(plans[0].tile.corners, plans[0].tile.widthPx, plans[0].tile.heightPx) : null), [plans]);
 
-  const transform = useMemo(() => (plan ? makeSheetTransform(plan.tile.corners, plan.tile.widthPx, plan.tile.heightPx) : null), [plan]);
-  const placeOf = (p: { bounds: readonly [number, number, number, number]; widthPx: number; heightPx: number }) => (transform ? placementText(photoPlacement(p.bounds, p.widthPx, p.heightPx, transform)) : undefined);
+  const photoById = (id: string) => thenPhotos.find((p) => p.id === id) ?? (todayPhoto?.id === id ? todayPhoto : null);
+  const srcOf = (layer: StopLayer | null): string | null => {
+    if (!layer) return null;
+    if (layer.kind === 'plan') return plans.find((p) => p.sourceId === layer.sourceId)?.tile.src ?? null;
+    if (layer.kind === 'photo') return photoById(layer.photoId)?.src ?? null;
+    return todayPhoto?.src ?? null;
+  };
+  const isLoaded = (src: string | null): boolean => src === null || loaded.has(src);
 
-  // The plan is requested once the text is up. The browser keeps the tile, so the lettering crops share the request.
+  const firstReady = plans[0] !== undefined && loaded.has(plans[0].tile.src);
+
+  // The pictures the frame and the lens need are requested once the text is up (the plan) and the first plan is in (the rest).
+  const frameSrc = srcOf(frameLayer);
+  const lensSrc = srcOf(lensLayer);
   useEffect(() => {
-    if (!loadPlan || !plan) return;
-    let cancelled = false;
-    const image = new Image();
-    const done = () => {
-      if (!cancelled) setLoaded(plan.sourceId);
-    };
-    image.onload = done;
-    image.src = plan.tile.src;
-    return () => {
-      cancelled = true;
-    };
-  }, [loadPlan, plan]);
+    for (const src of [frameSrc, lensSrc]) {
+      if (!src || requested.current.has(src)) continue;
+      const isTile = plans.some((p) => p.tile.src === src);
+      if (isTile ? !loadPlan : !firstReady) continue;
+      requested.current.add(src);
+      const image = new Image();
+      image.onload = () => setLoaded((old) => new Set(old).add(src));
+      image.src = src;
+    }
+  }, [loadPlan, firstReady, frameSrc, lensSrc, plans]);
 
-  const ready = plan !== undefined && loaded === plan.sourceId;
-
-  // Tell the page once that the plan is in, so the pictures that follow it may be requested.
+  // Tell the page once that the first plan is in, so the pictures that follow it may be requested.
   useEffect(() => {
-    if (ready && !readyTold.current) {
+    if (firstReady && !readyTold.current) {
       readyTold.current = true;
       onPlanReady?.();
     }
-  }, [ready, onPlanReady]);
+  }, [firstReady, onPlanReady]);
 
-  // The pictures on screen are requested after the plan tile, and only the ones the chosen layers need.
-  const wanted = [todayPhoto?.src, thenPhoto?.src, thenTopdown?.src];
+  // The crossfade: a new picture is put over the old one and fades in; the old one is dropped when it has finished.
+  const [stack, setStack] = useState<StackItem[]>(() => [{ id: 0, key: frameKey, fade: false }]);
   useEffect(() => {
-    if (!ready) return;
-    for (const src of [todayPhoto?.src, thenPhoto?.src, thenTopdown?.src]) {
-      if (!src || requested.current.has(src)) continue;
-      requested.current.add(src);
-      const image = new Image();
-      image.onload = () => setPictureLoaded((old) => new Set(old).add(src));
-      image.src = src;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, ...wanted]);
-
-  const thenSrc = thenPhoto?.src ?? thenTopdown?.src ?? null;
-  const thenReady = thenLayer?.kind === 'plan' ? ready : thenSrc !== null && pictureLoaded.has(thenSrc);
-  const nowPhotoLoaded = todayPhoto !== null && pictureLoaded.has(todayPhoto.src);
-
-  // The Now side fades from outlines to the photograph once the sweep is over (about 0.6 s, a CSS transition on opacity).
-  const wantPhoto = nowPhotoLoaded && sweep === 'done';
-  useEffect(() => {
-    if (!wantPhoto) {
-      setPhotoOn(false);
-      return;
-    }
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => setPhotoOn(true));
+    setStack((old) => {
+      const top = old[old.length - 1];
+      if (top && top.key === frameKey) return old;
+      return [...old, { id: (top?.id ?? 0) + 1, key: frameKey, fade: !prefersReducedMotion() }];
     });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
-    };
-  }, [wantPhoto]);
-
-  // The one sweep, from the right edge to the middle. The visitor's own hand ends it at once.
-  const mountedAt = useRef(typeof performance !== 'undefined' ? performance.now() : 0);
-  const swept = useRef(false);
-  const started = useRef(false);
-  const rafId = useRef(0);
+  }, [frameKey]);
   useEffect(() => {
-    if (sweep !== 'pending' || started.current) return;
-    const run = () => {
-      if (swept.current || started.current) return;
-      started.current = true;
-      setSweep('running');
-      const t0 = performance.now();
-      const step = (now: number) => {
-        if (swept.current) return;
-        const p = Math.min(1, (now - t0) / SWEEP_MS);
-        const eased = p * p * (3 - 2 * p);
-        setDivider(100 + (DIVIDER_START - 100) * eased);
-        if (p < 1) rafId.current = requestAnimationFrame(step);
-        else setSweep('done');
-      };
-      rafId.current = requestAnimationFrame(step);
-    };
-    const waited = performance.now() - mountedAt.current;
-    const wait = ready ? Math.max(0, SWEEP_AT_MS - waited) : Math.max(0, SWEEP_GIVE_UP_MS - waited);
-    const timer = window.setTimeout(run, wait);
+    if (stack.length < 2) return;
+    const timer = window.setTimeout(() => setStack((old) => old.slice(-1)), prefersReducedMotion() ? 0 : CROSSFADE_MS + 60);
     return () => window.clearTimeout(timer);
-  }, [sweep, ready]);
-  useEffect(() => () => cancelAnimationFrame(rafId.current), []);
+  }, [stack]);
 
-  const stopSweep = () => {
-    if (sweep === 'done') return;
-    swept.current = true;
-    setSweep('done');
-  };
-
-  // Each corner label stays on its side of the divider: it is hidden when the divider leaves it no room.
+  // The frame's size sets the lens: its radius, and the size of the picture inside it (which must match the frame's).
   useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
     const measure = () => {
-      const next = chipsFit(frame.current?.clientWidth ?? 0, divider, leftChip.current?.offsetWidth ?? 0, rightChip.current?.offsetWidth ?? 0);
-      setFit((old) => (old.left === next.left && old.right === next.right ? old : next));
+      const w = el.clientWidth;
+      const r = lensRadius(w);
+      size.current = { r };
+      el.style.setProperty('--fw', `${w}px`);
+      el.style.setProperty('--fh', `${el.clientHeight}px`);
+      el.style.setProperty('--lens-r', `${r}px`);
     };
     measure();
-    if (typeof ResizeObserver === 'undefined' || !frame.current) return;
+    if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
-    observer.observe(frame.current);
+    observer.observe(el);
     return () => observer.disconnect();
-  }, [divider, thenKey, nowKey]);
+  }, []);
 
-  if (!plan || !model || !thenChoice) return <p className="lc-compare-note">No plan picture is loaded for this lot.</p>;
+  const applyLens = () => {
+    const r = size.current.r;
+    const tx = current.current.x - r;
+    const ty = current.current.y - r;
+    if (lensEl.current) lensEl.current.style.transform = `translate(${tx}px, ${ty}px)`;
+    if (innerEl.current) innerEl.current.style.transform = `translate(${-tx}px, ${-ty}px)`;
+  };
 
-  const chooseThen = (key: string) => {
-    const choice = choices.then.find((c) => c.key === key);
-    if (!choice) return;
-    setThenKey(key);
-    if (choice.layer.kind === 'plan') {
-      const sourceId = choice.layer.sourceId;
-      setPlanIndex(Math.max(0, plans.findIndex((p) => p.sourceId === sourceId)));
+  // The lens eases toward the pointer (about 80 ms) from a requestAnimationFrame loop; under reduced motion it lands at once.
+  const lensOn = lensVisible && !underneath && lensLayer !== null;
+  useEffect(() => {
+    if (!lensOn) return;
+    const tau = prefersReducedMotion() ? 0 : LENS_EASE_MS;
+    current.current = { ...target.current };
+    applyLens();
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = now - last;
+      last = now;
+      current.current = { x: easeToward(current.current.x, target.current.x, dt, tau), y: easeToward(current.current.y, target.current.y, dt, tau) };
+      applyLens();
+      raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lensOn]);
+
+  // The watchman is told once, the first time the lens is shown (by hand or by the button).
+  useEffect(() => {
+    if ((lensOn || underneath) && !usedTold.current) {
+      usedTold.current = true;
+      onLensUsed?.();
     }
-    setAnnouncement(choice.announce);
-  };
-  const chooseNow = (key: 'photo' | 'outlines') => {
-    setNowKey(key);
-    setAnnouncement(choices.now.find((c) => c.key === key)?.announce ?? '');
-  };
+  }, [lensOn, underneath, onLensUsed]);
 
-  const onKey = (event: KeyboardEvent) => {
-    const next = dividerForKey(event.key, divider);
-    if (next === null) return;
-    event.preventDefault();
-    stopSweep();
-    setDivider(next);
-  };
+  if (!base || !baseTransform || !stop || !frameLayer) return <p className="lc-compare-note">No plan picture is loaded for this lot.</p>;
 
-  const move = (event: PointerEvent) => {
+  const point = (event: PointerEvent) => {
     const box = frame.current?.getBoundingClientRect();
-    if (box) setDivider(dividerForPointer(event.clientX, box.left, box.width));
+    if (!box) return;
+    target.current = { x: clampToFrame(event.clientX - box.left, box.width), y: clampToFrame(event.clientY - box.top, box.height) };
   };
 
-  const isPlan = thenLayer?.kind === 'plan';
-  // What is on screen on each side. The Now side shows the outlines until its photograph has loaded.
-  const nowShown: NowShown = nowPhotoLoaded && todayPhoto ? { kind: 'photo', year: todayPhoto.year } : { kind: 'outlines' };
-  const thenShown: ThenShown =
-    thenLayer?.kind === 'photo' && thenPhoto
-      ? { kind: 'photo', year: thenPhoto.year, approximate: thenPhoto.approximate }
-      : thenLayer?.kind === 'imagined' && thenView
-        ? { kind: 'imagined', planName: thenView.planName }
-        : { kind: 'plan', years: plan.years ?? plan.label.replace(/ plan$/, '') };
-  const caption = layerCaption(thenShown, nowShown).text;
-  const photoShown = photoOn && nowPhotoLoaded;
-  const rightChipText = choices.todayPhoto ? (nowShown.kind === 'photo' ? NOW_PHOTO_LABEL : NOW_OUTLINES_LABEL) : 'Today';
-  const showControls = choices.then.length > 1 || choices.now.length > 1 || photosPending;
-  // While the photograph index is still on its way, the Now group is held in place so the page does not jump.
-  const nowChoices = photosPending && choices.now.length === 1 ? [{ key: 'photo' as const, label: NOW_PHOTO_LABEL, announce: '' }, ...choices.now] : choices.now;
-  const nowSel: 'photo' | 'outlines' = nowKey === 'photo' && choices.todayPhoto === null && !photosPending ? 'outlines' : nowKey;
-  const thenAria =
-    thenLayer?.kind === 'photo' && thenPhoto
-      ? `${thenPhoto.year} aerial photograph, City of Toronto, placed approximately, with this lot outlined`
-      : thenLayer?.kind === 'imagined' && thenView
-        ? `Imagined view, ${thenView.about}. Not a photograph. With this lot outlined`
-        : `${plan.label}, the untouched scan, with this lot outlined`;
+  const choose = (s: (typeof stops)[number]) => {
+    setYearKey(s.key);
+    setUnderneath(false);
+    setAnnouncement(s.announce);
+  };
+
+  const toggleUnderneath = () => {
+    const next = !underneath;
+    setUnderneath(next);
+    setLensVisible(false);
+    setAnnouncement(next && lensLayer ? frameCaption(shownFor(lensLayer), true).text : stop.announce);
+  };
+
+  /** What a layer shows, for the caption and the label. */
+  function shownFor(layer: StopLayer): FrameShown {
+    if (layer.kind === 'plan') return { kind: 'plan', years: stops.find((s) => s.key === layer.sourceId)?.year ?? '' };
+    if (layer.kind === 'photo') {
+      const p = photoById(layer.photoId);
+      return { kind: 'photo', year: p?.year ?? 0, approximate: p?.approximate ?? false };
+    }
+    return { kind: 'today', photoYear: todayPhoto && loaded.has(todayPhoto.src) ? todayPhoto.year : null };
+  }
+
+  const shown = shownFor(frameLayer);
+  const caption = frameCaption(shown, underneath).text;
+  const frameReady = isLoaded(frameSrc);
+  const framePhoto = frameLayer.kind === 'photo' || (frameLayer.kind === 'today' && todayPhoto !== null && loaded.has(todayPhoto.src));
+  const framePlanIndex = frameLayer.kind === 'plan' ? plans.findIndex((p) => p.sourceId === frameLayer.sourceId) : -1;
+  const edge = framePlanIndex >= 0 ? models[framePlanIndex]?.uncovered : null;
+  const approximate = frameLayer.kind === 'photo' && photoById(frameLayer.photoId)?.approximate === true && frameReady;
+  const frameAria =
+    frameLayer.kind === 'plan'
+      ? `${plans[framePlanIndex]?.label ?? 'The plan'}, the untouched scan, with this lot outlined`
+      : frameLayer.kind === 'photo'
+        ? `${photoById(frameLayer.photoId)?.year ?? ''} aerial photograph, City of Toronto, placed approximately, with this lot outlined`
+        : shown.kind === 'today' && shown.photoYear !== null
+          ? `Today, from the City of Toronto's ${shown.photoYear} aerial photograph, with this lot outlined`
+          : "Today, from the City of Toronto's building outlines and lot lines, with this lot outlined";
+
+  /** One picture of the frame (or the lens), all in the first plan's pixel frame. */
+  const picture = (layer: StopLayer, className: string, key: string | number, where: string) => {
+    let content: ReactNode = null;
+    if (layer.kind === 'plan') {
+      const i = plans.findIndex((p) => p.sourceId === layer.sourceId);
+      const p = plans[i];
+      const m = models[i];
+      if (p && m && loaded.has(p.tile.src)) {
+        const clip = `lc-sheet-${clipId}-${where}-${i}`;
+        content = (
+          <>
+            {m.mapAreaPath ? (
+              <defs>
+                <clipPath id={clip}>
+                  <path d={m.mapAreaPath} fillRule="evenodd" />
+                </clipPath>
+              </defs>
+            ) : null}
+            <g transform={i === 0 ? undefined : placementText(tilePlacement(p.tile.corners, p.tile.widthPx, p.tile.heightPx, baseTransform))}>
+              <image className="lc-scan" href={p.tile.src} width={p.tile.widthPx} height={p.tile.heightPx} clipPath={m.mapAreaPath ? `url(#${clip})` : undefined} />
+            </g>
+          </>
+        );
+      }
+    } else if (layer.kind === 'photo') {
+      const p = photoById(layer.photoId);
+      if (p && loaded.has(p.src)) {
+        content = <image className="lc-photo" href={p.src} width={p.widthPx} height={p.heightPx} transform={placementText(photoPlacement(p.bounds, p.widthPx, p.heightPx, baseTransform))} preserveAspectRatio="none" data-testid={`lc-image-${where}`} />;
+      }
+    } else {
+      content = (
+        <>
+          {base.lotLinePaths.map((d, i) => (
+            <path key={`l${i}`} d={d} className="lc-today-lot" fillRule="evenodd" />
+          ))}
+          {base.presentPaths.map((d, i) => (
+            <path key={`b${i}`} d={d} className="lc-today-building" fillRule="evenodd" />
+          ))}
+          {todayPhoto && loaded.has(todayPhoto.src) ? (
+            <image className="lc-photo lc-today-photo" href={todayPhoto.src} width={todayPhoto.widthPx} height={todayPhoto.heightPx} transform={placementText(photoPlacement(todayPhoto.bounds, todayPhoto.widthPx, todayPhoto.heightPx, baseTransform))} preserveAspectRatio="none" data-testid={`lc-image-${where}`} />
+          ) : null}
+        </>
+      );
+    }
+    return (
+      <svg key={key} className={`lc-layer lc-picture ${className}`} viewBox={base.viewBoxText} aria-hidden="true" data-layer={layerKey(layer)}>
+        {content}
+      </svg>
+    );
+  };
+
+  const lensStop = lensLayer ? lensLabel(lensLayer, stops) : '';
+  const showToday = lensLayer?.kind === 'today';
 
   return (
     <div className="lc-compare" data-testid="lc-compare">
-      {showControls ? (
-        <div className="lc-switch lc-layers" data-testid="lc-layers">
-          <div className="lc-layer-group" role="radiogroup" aria-label="Then" data-testid="lc-then-group">
-            <span className="lc-layer-legend" aria-hidden="true">
-              Then
-            </span>
-            {choices.then.map((c) => (
-              <label key={c.key} className="lc-radio">
-                <input
-                  type="radio"
-                  name={`${groupId}-then`}
-                  checked={c.key === thenChoice.key}
-                  onChange={() => chooseThen(c.key)}
-                  data-testid={c.layer.kind === 'plan' ? `lc-plan-${c.key}` : `lc-then-${c.key.replace(':', '-')}`}
-                />
-                <span>{c.label}</span>
-              </label>
-            ))}
-          </div>
-          <div className="lc-layer-group" role="radiogroup" aria-label="Now" data-testid="lc-now-group">
-            <span className="lc-layer-legend" aria-hidden="true">
-              Now
-            </span>
-            {nowChoices.map((c) => (
-              <label key={c.key} className="lc-radio">
-                <input
-                  type="radio"
-                  name={`${groupId}-now`}
-                  checked={c.key === nowSel}
-                  disabled={photosPending && c.key === 'photo' && choices.todayPhoto === null}
-                  onChange={() => chooseNow(c.key)}
-                  data-testid={`lc-now-${c.key}`}
-                />
-                <span>{c.label}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      <p className="lc-instruction" data-testid="lc-instruction">
+        {stop.layer.kind === 'today' ? copy.YEARS.instructionToday : copy.YEARS.instruction}
+      </p>
       <div
         ref={frame}
         className="lc-frame"
-        style={{ '--divider': `${divider}%`, aspectRatio: String(aspect) } as CSSProperties}
+        style={{ aspectRatio: String(aspect) } as CSSProperties}
         data-testid="lc-frame"
-        data-plan={plan.sourceId}
-        data-ready={ready}
-        data-then={thenChoice.key}
-        data-then-ready={thenReady}
-        data-now={photoShown ? 'photo' : 'outlines'}
-        data-sweep={sweep}
+        data-plan={plans[0]?.sourceId}
+        data-ready={firstReady}
+        data-layer={frameKey}
+        data-year={stop.key}
+        data-layer-ready={frameReady}
+        data-now={framePhoto && frameReady ? 'photo' : 'outlines'}
+        data-lens={lensOn ? 'on' : 'off'}
+        onPointerEnter={(e) => {
+          point(e);
+          setLensVisible(true);
+        }}
+        onPointerMove={(e) => {
+          point(e);
+          if (!lensVisible && (e.pointerType !== 'touch' || e.buttons > 0)) setLensVisible(true);
+        }}
+        onPointerLeave={() => setLensVisible(false)}
+        onPointerCancel={() => setLensVisible(false)}
+        onPointerUp={(e) => {
+          if (e.pointerType === 'touch') setLensVisible(false);
+        }}
       >
-        <svg className="lc-layer lc-layer-plan" viewBox={model.viewBoxText} role="img" aria-label={thenAria} data-testid="lc-layer-plan">
-          {model.mapAreaPath ? (
-            <defs>
-              <clipPath id={`lc-sheet-${plan.sourceId}`}>
-                <path d={model.mapAreaPath} fillRule="evenodd" />
-              </clipPath>
-            </defs>
-          ) : null}
-          {isPlan && ready ? (
-            <image
-              className="lc-scan"
-              href={plan.tile.src}
-              width={plan.tile.widthPx}
-              height={plan.tile.heightPx}
-              clipPath={model.mapAreaPath ? `url(#lc-sheet-${plan.sourceId})` : undefined}
-            />
-          ) : null}
-          {thenPhoto && thenReady ? (
-            <image className="lc-photo" href={thenPhoto.src} width={thenPhoto.widthPx} height={thenPhoto.heightPx} transform={placeOf(thenPhoto)} preserveAspectRatio="none" data-testid="lc-then-image" />
-          ) : null}
-          {thenTopdown && thenReady ? (
-            <image className="lc-photo lc-imagined-image" href={thenTopdown.src} width={thenTopdown.widthPx} height={thenTopdown.heightPx} transform={placeOf(thenTopdown)} preserveAspectRatio="none" data-testid="lc-then-image" />
-          ) : null}
-          <path d={model.lotPath} className={OUTLINE_CASING} fillRule="evenodd" />
-          <path d={model.lotPath} className={OUTLINE} fillRule="evenodd" data-testid="lc-outline-plan" />
-        </svg>
-        <svg
-          className="lc-layer lc-layer-today"
-          viewBox={model.viewBoxText}
-          style={{ clipPath: 'inset(0 0 0 var(--divider))' }}
-          role="img"
-          aria-label={photoShown ? "Today, from the City of Toronto's aerial photograph, with this lot outlined" : "Today, from the City of Toronto's building outlines and lot lines, with this lot outlined"}
-          data-testid="lc-layer-today"
-        >
-          {nowPhotoLoaded && todayPhoto ? (
-            <image
-              className="lc-now-photo"
-              href={todayPhoto.src}
-              width={todayPhoto.widthPx}
-              height={todayPhoto.heightPx}
-              transform={placeOf(todayPhoto)}
-              preserveAspectRatio="none"
-              data-on={photoOn}
-              data-testid="lc-now-image"
-            />
-          ) : null}
-          <g className="lc-now-outlines" data-off={photoOn}>
-            {model.lotLinePaths.map((d, i) => (
-              <path key={`l${i}`} d={d} className="lc-today-lot" fillRule="evenodd" />
-            ))}
-            {model.presentPaths.map((d, i) => (
-              <path key={`b${i}`} d={d} className="lc-today-building" fillRule="evenodd" />
-            ))}
-          </g>
-          {model.stoodPaths.map((d, i) => (
-            <path key={`c${i}`} d={d} className="lc-stood-casing" fillRule="evenodd" />
-          ))}
-          {model.stoodPaths.map((d, i) => (
-            <path key={`s${i}`} d={d} className="lc-stood" fillRule="evenodd" data-testid="lc-stood" />
-          ))}
-          <path d={model.lotPath} className={OUTLINE_CASING} fillRule="evenodd" />
-          <path d={model.lotPath} className={OUTLINE} fillRule="evenodd" data-testid="lc-outline-today" />
-        </svg>
-        {isPlan && model.uncovered && model.uncovered.share > EDGE_NOTE_MIN_SHARE ? (
-          <span
-            className="lc-edge-note"
-            style={{ left: `${clampTo(model.uncovered.atX, 14, 86)}%`, top: `${clampTo(model.uncovered.atY, 10, 90)}%`, visibility: clampTo(model.uncovered.atX, 14, 86) + 12 < divider ? 'visible' : 'hidden' }}
-            data-testid="lc-edge-note"
-          >
-            {edgeNote(plan.sourceId)}
-          </span>
-        ) : null}
-        {thenPhoto?.approximate && thenReady ? (
-          <div className="lc-left-clip">
-            <span className="lc-photo-note" data-testid="lc-approximate">
-              {APPROXIMATE_NOTE}
+        <div className="lc-pictures" role="img" aria-label={frameAria} data-testid="lc-pictures">
+          {stack.map((item, i) => {
+            const layer = stops.find((s) => s.key === item.key)?.layer ?? stop.layer;
+            const top = i === stack.length - 1;
+            return picture(layer, top && item.fade ? 'lc-fade-in' : '', item.id, 'frame');
+          })}
+        </div>
+        {lensLayer && lensOn ? (
+          <div ref={lensEl} className="lc-lens" aria-hidden="true" data-testid="lc-lens" data-layer={layerKey(lensLayer)}>
+            <div className="lc-lens-disc">
+              <div ref={innerEl} className="lc-lens-inner">
+                {picture(lensLayer, '', 'lens', 'lens')}
+              </div>
+            </div>
+            <span className="lc-lens-label" data-testid="lc-lens-label">
+              {lensStop}
             </span>
           </div>
         ) : null}
-        <span ref={leftChip} className="lc-chip lc-chip-left" style={{ visibility: fit.left ? 'visible' : 'hidden' }} data-testid="lc-chip-left">
-          {thenChoice.label}
-        </span>
-        <span ref={rightChip} className="lc-chip lc-chip-right" style={{ visibility: fit.right ? 'visible' : 'hidden' }} data-testid="lc-chip-right">
-          {rightChipText}
-        </span>
-        <div
-          className="lc-divider"
-          style={{ left: 'var(--divider)' }}
-          role="slider"
-          tabIndex={0}
-          aria-label={dividerLabel(thenChoice.name)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(divider)}
-          aria-valuetext={`${Math.round(divider)} per cent on the left, the rest today`}
-          onKeyDown={onKey}
-          onPointerDown={(e) => {
-            stopSweep();
-            dragging.current = true;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            move(e);
-          }}
-          onPointerMove={(e) => {
-            if (dragging.current) move(e);
-          }}
-          onPointerUp={(e) => {
-            dragging.current = false;
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-          }}
-          onPointerCancel={() => {
-            dragging.current = false;
-          }}
-          data-testid="lc-divider"
-        >
-          <span className="lc-grip" aria-hidden="true">
-            ◂▸
+        <svg className="lc-layer lc-overlay" viewBox={base.viewBoxText} aria-hidden="true">
+          {base.stoodPaths.map((d, i) => (
+            <path key={`c${i}`} d={d} className="lc-stood-casing" fillRule="evenodd" />
+          ))}
+          {base.stoodPaths.map((d, i) => (
+            <path key={`s${i}`} d={d} className="lc-stood" fillRule="evenodd" data-testid="lc-stood" />
+          ))}
+          <path d={base.lotPath} className="lc-outline-casing" fillRule="evenodd" />
+          <path d={base.lotPath} className="lc-outline" fillRule="evenodd" data-testid="lc-outline" />
+        </svg>
+        {edge && edge.share > EDGE_NOTE_MIN_SHARE && frameLayer.kind === 'plan' ? (
+          <span className="lc-edge-note" style={{ left: `${clampTo(edge.atX, 14, 86)}%`, top: `${clampTo(edge.atY, 10, 90)}%` }} data-testid="lc-edge-note">
+            {edgeNote(frameLayer.sourceId)}
           </span>
-        </div>
-        {!thenReady ? <span className="lc-loading">{isPlan ? copy.LOADING_PLAN : copy.LOADING_PICTURE}</span> : null}
+        ) : null}
+        {approximate ? (
+          <span className="lc-photo-note" data-testid="lc-approximate">
+            {APPROXIMATE_NOTE}
+          </span>
+        ) : null}
+        {!frameReady ? <span className="lc-loading">{frameLayer.kind === 'plan' ? copy.LOADING_PLAN : copy.LOADING_PICTURE}</span> : null}
       </div>
-      <p className="lc-compare-note" data-testid="lc-caption">
-        {caption}
-      </p>
+      <div className="lc-years" role="radiogroup" aria-label={copy.YEARS.groupLabel} data-testid="lc-years">
+        {stops.map((s) => (
+          <label key={s.key} className="lc-stop" data-checked={s.key === stop.key}>
+            <input type="radio" name={`${groupId}-years`} checked={s.key === stop.key} onChange={() => choose(s)} data-testid={`lc-year-${s.key.replace(':', '-')}`} />
+            <span className="lc-stop-mark" aria-hidden="true" />
+            <span className="lc-stop-year">{s.year}</span>
+            <span className="lc-stop-label">{s.label}</span>
+          </label>
+        ))}
+      </div>
+      <div className="lc-under">
+        {lensLayer ? (
+          <button type="button" className="lc-underneath" aria-pressed={underneath} onClick={toggleUnderneath} data-testid="lc-underneath">
+            {showToday ? copy.YEARS.showToday : copy.YEARS.showPlan}
+          </button>
+        ) : null}
+        <p className="lc-compare-note" data-testid="lc-caption">
+          {caption}
+        </p>
+      </div>
       <p className="visually-hidden" role="status" aria-live="polite" data-testid="lc-announce">
         {announcement}
       </p>

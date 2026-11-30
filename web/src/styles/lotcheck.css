@@ -463,7 +463,7 @@
 .lc-result-grid {
   column-gap: var(--space-5);
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 300px;
   margin-top: var(--space-4);
 }
 
@@ -496,34 +496,45 @@
 
 /* ---------- compare view ---------- */
 
-.lc-switch {
+/* The one instruction line above the frame (session 057). */
+.lc-instruction {
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  margin: 0 0 var(--space-3);
+  max-width: 46rem;
+}
+
+/* The row of years: stops on one line, like depth marks (session 057). The input fills its label, so the whole stop is the target. */
+.lc-years {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
   margin-top: var(--space-3);
-}
-
-/* Two radio groups, Then and Now (session 055). The input fills its label, so the whole label is the target. */
-.lc-layer-group {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.lc-layer-legend {
-  color: var(--ink-soft);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  min-width: 2.75rem;
-}
-
-.lc-radio {
-  display: inline-flex;
   position: relative;
 }
 
-.lc-radio input {
+.lc-years::before {
+  background: var(--ink);
+  content: '';
+  height: 1px;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 9px;
+}
+
+.lc-stop {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 var(--space-1) var(--space-2);
+  position: relative;
+}
+
+.lc-stop input {
   cursor: pointer;
   height: 100%;
   left: 0;
@@ -534,35 +545,79 @@
   width: 100%;
 }
 
-.lc-radio span {
-  align-items: center;
+.lc-stop-mark {
+  background: var(--parchment);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  display: block;
+  height: 19px;
+  position: relative;
+  width: 19px;
+}
+
+.lc-stop-year {
+  font-family: var(--font-heading);
+  font-size: 1.625rem;
+  line-height: 1.15;
+  margin-top: var(--space-1);
+}
+
+.lc-stop-label {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.lc-stop[data-checked='true'] .lc-stop-mark {
+  background: var(--ink);
+}
+
+.lc-stop[data-checked='true'] .lc-stop-year {
+  border-bottom: 4px solid var(--ink);
+  font-weight: 700;
+}
+
+.lc-stop[data-checked='true'] .lc-stop-label {
+  color: var(--ink);
+}
+
+.lc-stop:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* "Show today underneath" and the caption, under the years. */
+.lc-under {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+
+.lc-underneath {
   background: none;
   border: 1px solid var(--rule);
   border-radius: 2px;
   color: var(--ink);
-  display: inline-flex;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9375rem;
   min-height: 44px;
   padding: 0 var(--space-3);
 }
 
-.lc-radio input:checked + span {
+.lc-underneath[aria-pressed='true'] {
   border-bottom: 4px solid var(--ink);
   border-color: var(--ink);
   font-weight: 600;
 }
 
-.lc-radio input:focus-visible + span {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
-.lc-radio input:disabled {
-  cursor: default;
-}
-
-.lc-radio input:disabled + span {
-  color: var(--ink-soft);
-  opacity: 0.6;
+.lc-under .lc-compare-note {
+  flex: 1 1 18rem;
+  margin: 0;
 }
 
 .lc-frame {
@@ -572,8 +627,15 @@
   isolation: isolate;
   overflow: hidden;
   position: relative;
+  /* Vertical swipes scroll the page; the lens follows a finger that moves sideways (requirement 13.6). */
   touch-action: pan-y;
   user-select: none;
+}
+
+.lc-pictures {
+  inset: 0;
+  position: absolute;
+  z-index: 1;
 }
 
 .lc-layer {
@@ -585,46 +647,28 @@
   width: 100%;
 }
 
-.lc-layer-today {
-  background: var(--parchment);
-}
-
 /* The scan lies on the paper: white becomes the paper, the ink stays ink. The scan's pixels are not changed.
-   A photograph or an imagined picture is drawn as it is (`.lc-photo`), never blended. */
-.lc-layer-plan .lc-scan {
+   A photograph is drawn as it is (`.lc-photo`), never blended. */
+.lc-picture .lc-scan {
   mix-blend-mode: multiply;
 }
 
-/* Today's photograph fades in over the outlines once the divider's sweep is over (0.6 s, opacity only). */
-.lc-now-photo {
-  opacity: 0;
-  transition: opacity 0.6s ease-out;
+/* A year chosen: the new picture fades in over the old one (opacity, 400 ms). */
+.lc-fade-in {
+  animation: lc-fade-in 0.4s ease-out backwards;
 }
 
-.lc-now-photo[data-on='true'] {
-  opacity: 1;
+/* Today's photograph fades in over the outlines once it has loaded. */
+.lc-today-photo {
+  animation: lc-fade-in 0.4s ease-out backwards;
 }
 
-.lc-now-outlines {
-  opacity: 1;
-  transition: opacity 0.6s ease-out;
-}
-
-.lc-now-outlines[data-off='true'] {
-  opacity: 0;
-}
-
-/* The words that belong to the left side are clipped at the divider, so they never run over to today's side. */
-.lc-left-clip {
-  bottom: 0;
-  clip-path: inset(0 calc(100% - var(--divider)) 0 0);
-  left: 0;
+.lc-overlay {
   pointer-events: none;
-  position: absolute;
-  right: 0;
-  top: 0;
+  z-index: 3;
 }
 
+/* The 1939 note: the City says that photograph is placed approximately. */
 .lc-photo-note {
   background: var(--parchment);
   border: 1px solid var(--ink);
@@ -633,9 +677,11 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   left: 8px;
-  max-width: calc(var(--divider) - 16px);
+  max-width: calc(100% - 16px);
   padding: 1px var(--space-2);
+  pointer-events: none;
   position: absolute;
+  z-index: 4;
 }
 
 .lc-today-building {
@@ -653,53 +699,51 @@
   vector-effect: non-scaling-stroke;
 }
 
-.lc-divider {
-  background: transparent;
-  bottom: 0;
-  cursor: ew-resize;
-  margin-left: -22px;
+/* The lantern lens (session 057): a round window of the other layer, in register with the picture under it. A soft
+   lantern rim inside a hairline of ink; the glow is static. Moved by transform only. */
+.lc-lens {
+  height: calc(var(--lens-r, 120px) * 2);
+  left: 0;
+  pointer-events: none;
   position: absolute;
   top: 0;
-  touch-action: none;
-  width: 44px;
+  width: calc(var(--lens-r, 120px) * 2);
+  z-index: 2;
 }
 
-/* The line itself is 2 px; the element around it is 44 px wide, so a finger finds it. */
-.lc-divider::after {
-  background: var(--ink);
-  bottom: 0;
-  content: '';
-  left: 21px;
-  position: absolute;
-  top: 0;
-  width: 2px;
-}
-
-.lc-grip {
-  align-items: center;
-  background: var(--copper);
-  border: 1px solid var(--ink);
+.lc-lens-disc {
+  animation: lc-fade-in 0.15s ease-out backwards;
+  border: 3px solid var(--lantern);
   border-radius: 50%;
-  color: var(--ink);
-  display: flex;
-  font-size: 0.75rem;
-  height: 36px;
-  justify-content: center;
-  left: 50%;
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 0 22px 4px var(--lantern);
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.lc-lens-inner {
+  height: var(--fh, 100%);
+  left: -3px;
   position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 36px;
+  top: -3px;
+  width: var(--fw, 100%);
 }
 
-.lc-divider:focus-visible {
-  outline: none;
-}
-
-/* The focus ring goes round the handle, so the divider stays one line. */
-.lc-divider:focus-visible .lc-grip {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+.lc-lens-label {
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  bottom: 0;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  left: 50%;
+  padding: 1px var(--space-2);
+  position: absolute;
+  transform: translate(-50%, 50%);
+  white-space: nowrap;
 }
 
 .lc-frame .lc-outline-casing {
@@ -721,25 +765,7 @@
   position: absolute;
   transform: translate(-50%, -50%);
   white-space: nowrap;
-}
-
-.lc-chip {
-  background: var(--parchment);
-  border: 1px solid var(--ink);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  padding: 1px var(--space-2);
-  pointer-events: none;
-  position: absolute;
-  top: 8px;
-}
-
-.lc-chip-left {
-  left: 8px;
-}
-
-.lc-chip-right {
-  right: 8px;
+  z-index: 4;
 }
 
 .lc-loading {
@@ -752,6 +778,13 @@
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
+  z-index: 4;
+}
+
+@keyframes lc-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .lc-compare-note {
@@ -978,7 +1011,7 @@
     flex-direction: column;
   }
 
-  /* One column, in the order a phone reader needs: the plan, the button, the rows, the limits, where it comes from. */
+  /* One column, in the order a phone reader needs: the record and its picture, the button, the proof, the limits. */
   .lc-main,
   .lc-side {
     display: contents;
@@ -986,34 +1019,21 @@
   }
 
   .lc-actions,
-  .lc-plans,
+  .lc-proof,
   .lc-cannot {
     border-top: 1px solid var(--rule);
-  }
-
-  .lc-compare-section {
-    order: 1;
   }
 
   .lc-actions {
     order: 2;
   }
 
-  .lc-plans {
+  .lc-proof {
     order: 3;
   }
 
   .lc-cannot {
     order: 4;
-  }
-
-  .lc-provenance {
-    order: 5;
-  }
-
-  /* The postcard comes last: the one-page record button stays right after the plan. */
-  .lc-imagined {
-    order: 6;
   }
 }
 
@@ -1038,6 +1058,12 @@
     flex-direction: column;
   }
 
+  /* The list pushes the "Dig" button down instead of lying over it (requirement 15.1). */
+  .lc-suggest {
+    margin-top: 2px;
+    position: static;
+  }
+
   .lc-button {
     width: 100%;
   }
@@ -1051,34 +1077,24 @@
   }
 
   .lc-result-head,
-  .lc-plans,
+  .lc-proof,
   .lc-cannot,
-  .lc-actions,
-  .lc-provenance,
-  .lc-switch,
-  .lc-compare-note {
+  .lc-actions {
     padding-left: 16px;
     padding-right: 16px;
   }
 
-  .lc-compare-section {
-    padding-left: 0;
-    padding-right: 0;
-  }
-
-  .lc-compare-section .lc-section-heading,
-  .lc-compare-section .lc-switch,
-  .lc-compare-section .lc-compare-note {
-    margin-left: 16px;
-    margin-right: 16px;
-    padding-left: 0;
-    padding-right: 0;
-  }
-
   .lc-frame {
     aspect-ratio: 1;
-    border-left: 0;
-    border-right: 0;
+  }
+
+  .lc-stop-year {
+    font-size: 1.25rem;
+  }
+
+  .lc-stop-label {
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
   }
 
   .lc-title {

@@ -6,27 +6,28 @@ import { makeSheetTransform, worldToPixel } from '../block/sheetTransform';
 import type { Pt, TileCorners } from '../block/sheetTransform';
 import { checkSentence, findBannedWords } from '../evidence';
 import type { WorldPolygon } from './compare';
-import { compareModel, frameHolding } from './compare';
 import {
   applyPlacement,
   boundsCorners,
   boundsHoldLot,
+  defaultStop,
+  frameCaption,
   imaginedLine,
-  layerCaption,
-  layerChoices,
-  NOW_OUTLINES_LABEL,
-  NOW_PHOTO_LABEL,
+  layerKey,
+  lensLabel,
+  lensLayerFor,
   onLotFeatureIds,
   parseImagined,
   parsePhotos,
-  photoLine,
   photoPlacement,
   placementText,
   streetCaption,
   streetViewForSlip,
+  tilePlacement,
   viewsOnLot,
+  yearStops,
 } from './photos';
-import type { Bounds, ImaginedView, Photo, ThenShown } from './photos';
+import type { Bounds, FrameShown, ImaginedView, Photo, PlanLike } from './photos';
 
 const PUBLIC = resolve(__dirname, '../../public/lotcheck');
 const readJson = (path: string): unknown => JSON.parse(readFileSync(resolve(PUBLIC, path), 'utf8'));
@@ -59,20 +60,19 @@ const photo = (over: Partial<Photo> & { id: string; year: number }): Photo => ({
 });
 const PHOTOS = [photo({ id: 'today-2025', year: 2025 }), photo({ id: 'aerial-1939', year: 1939, approximate: true })];
 
-const view = (slug: string, featureIds: string[], topdownBounds: Bounds | null, planName = 'the 1911 plan', about = 'about 1911'): ImaginedView => ({
+const view = (slug: string, featureIds: string[], planName = 'the 1911 plan', about = 'about 1911'): ImaginedView => ({
   slug,
   featureIds,
   planSource: 'fip_v3_1911_229',
   planName,
   about,
-  topdown: topdownBounds ? { src: `/lotcheck/imagined/${slug}-topdown.jpg`, bounds: topdownBounds, widthPx: 1100, heightPx: 900 } : null,
   street: { src: `/lotcheck/imagined/${slug}-street.jpg`, widthPx: 1200, heightPx: 800, caption: 'The coal and wood yard.' },
   note: null,
 });
 
-const PLANS = [
-  { sourceId: 'fip_v3_1911_229', planName: 'the 1911 plan', label: '1911 plan' },
-  { sourceId: 'fip_v3_1935_229', planName: 'the 1931-35 plan', label: '1931-35 plan' },
+const PLANS: PlanLike[] = [
+  { sourceId: 'fip_v3_1911_229', planName: 'the 1911 plan', label: '1911 plan', years: '1911' },
+  { sourceId: 'fip_v3_1935_229', planName: 'the 1931-35 plan', label: '1931-35 plan', years: '1931-35' },
 ];
 const LOT = box(632500, 4834960, 12, 26);
 
@@ -128,6 +128,15 @@ describe('photoPlacement (P11)', () => {
     expect(nw[0]).toBeCloseTo(worldToPixel(TRANSFORM, [632295, 4835185])[0], 6);
     expect(placementText(p)).toMatch(/^matrix\((-?[\d.e+-]+ ){5}-?[\d.e+-]+\)$/);
   });
+
+  it('places a plan tile in the first tile\'s pixels by its own corners: the same tile lands on itself', () => {
+    const p = tilePlacement(CORNERS, 3626, 4096, TRANSFORM);
+    for (const px of [[0, 0], [3626, 0], [3626, 4096], [0, 4096], [1000, 2000]] as Pt[]) {
+      const got = applyPlacement(p, px);
+      expect(got[0]).toBeCloseTo(px[0], 5);
+      expect(got[1]).toBeCloseTo(px[1], 5);
+    }
+  });
 });
 
 describe('the committed indexes', () => {
@@ -139,7 +148,8 @@ describe('the committed indexes', () => {
     expect(imagined.views.length).toBeGreaterThanOrEqual(9);
     for (const p of photos) expect(existsSync(resolve(PUBLIC, 'aerial', p.src.split('/').pop() as string)), p.src).toBe(true);
     for (const v of imagined.views) {
-      for (const pic of [v.topdown, v.street]) if (pic) expect(existsSync(resolve(PUBLIC, 'imagined', pic.src.split('/').pop() as string)), pic.src).toBe(true);
+      expect(v.street, v.slug).not.toBeNull();
+      expect(existsSync(resolve(PUBLIC, 'imagined', (v.street?.src as string).split('/').pop() as string)), v.slug).toBe(true);
     }
   });
 
@@ -174,8 +184,8 @@ describe('the committed indexes', () => {
 });
 
 describe('which imagined views a lot may show (P13)', () => {
-  const coal = view('coal-yard', ['use_a', 'bld_b'], [632450, 4834900, 632560, 4835020]);
-  const lumber = view('lumber-yard', ['use_c'], [632450, 4834900, 632560, 4835020]);
+  const coal = view('coal-yard', ['use_a', 'bld_b']);
+  const lumber = view('lumber-yard', ['use_c']);
   const rows = (kinds: Array<[string, 'on' | 'near']>) => [
     { kind: 'plan', lines: kinds.map(([featureId, k]) => ({ featureId, relation: { kind: k } })) },
     { kind: 'today' },
@@ -200,28 +210,6 @@ describe('which imagined views a lot may show (P13)', () => {
     );
   });
 
-  it('leaves the plan as the first choice and today as the default Now: nothing imagined is a default', () => {
-    const c = layerChoices({ plans: PLANS, lot: LOT, photos: PHOTOS, onLotViews: [coal] });
-    expect(c.then[0]?.key).toBe('fip_v3_1911_229');
-    expect(c.then.map((x) => x.label)).toEqual(['1911 plan', '1931-35 plan', '1939 photo', 'Imagined, about 1911']);
-    expect(c.now.map((x) => x.label)).toEqual([NOW_PHOTO_LABEL, NOW_OUTLINES_LABEL]);
-    expect(c.now[0]?.key).toBe('photo');
-  });
-
-  it('offers no imagined top-down view when the lot lies outside its picture, or when it has none', () => {
-    const far = view('far', ['use_a'], [632000, 4834000, 632100, 4834100]);
-    const noTop = view('no-top', ['use_a'], null);
-    const c = layerChoices({ plans: PLANS, lot: LOT, photos: PHOTOS, onLotViews: [far, noTop] });
-    expect(c.then.map((x) => x.label)).toEqual(['1911 plan', '1931-35 plan', '1939 photo']);
-  });
-
-  it('offers no photographs when the index has none, or when they do not hold the lot', () => {
-    expect(layerChoices({ plans: PLANS, lot: LOT, photos: [], onLotViews: [] }).now.map((x) => x.label)).toEqual([NOW_OUTLINES_LABEL]);
-    const elsewhere = [photo({ id: 'x', year: 2025, bounds: [600000, 4800000, 600100, 4800100] })];
-    expect(boundsHoldLot(elsewhere[0]?.bounds as Bounds, LOT)).toBe(false);
-    expect(layerChoices({ plans: PLANS, lot: LOT, photos: elsewhere, onLotViews: [] }).then.map((x) => x.label)).toEqual(['1911 plan', '1931-35 plan']);
-  });
-
   it('keeps the verdict out of this module: it takes no check and reads no tag', () => {
     const source = readFileSync(resolve(__dirname, 'photos.ts'), 'utf8');
     expect(source).not.toMatch(/from '\.\/(lotCheck|computeLotCheck|lettering)'/);
@@ -229,8 +217,94 @@ describe('which imagined views a lot may show (P13)', () => {
   });
 });
 
-describe('the dig slip\'s thumbnail (requirement 12.3)', () => {
-  const coal = view('coal-yard', ['use_a'], null);
+describe('the row of years (P14)', () => {
+  it('lists the plans, then 1939, then Today, with the plain labels, and starts on the first plan', () => {
+    const { stops, todayPhoto, thenPhotos } = yearStops({ plans: PLANS, lot: LOT, photos: PHOTOS });
+    expect(stops.map((s) => [s.year, s.label])).toEqual([
+      ['1911', 'fire-insurance plan'],
+      ['1931-35', 'fire-insurance plan'],
+      ['1939', 'aerial photograph'],
+      ['Today', 'aerial photograph'],
+    ]);
+    expect(todayPhoto?.year).toBe(2025);
+    expect(thenPhotos.map((p) => p.year)).toEqual([1939]);
+    expect(defaultStop(stops)?.key).toBe('fip_v3_1911_229');
+    expect(stops[2]?.announce).toBe('Now showing the 1939 aerial photograph, placed approximately');
+  });
+
+  it('ends with Today even with no photograph, and says so in its label; a photograph that does not hold the lot is left out', () => {
+    expect(yearStops({ plans: PLANS, lot: LOT, photos: [] }).stops.map((s) => [s.year, s.label]).pop()).toEqual(['Today', 'building outlines']);
+    const elsewhere = [photo({ id: 'x', year: 2025, bounds: [600000, 4800000, 600100, 4800100] })];
+    expect(boundsHoldLot(elsewhere[0]?.bounds as Bounds, LOT)).toBe(false);
+    expect(yearStops({ plans: PLANS, lot: LOT, photos: elsewhere }).stops.map((s) => s.year)).toEqual(['1911', '1931-35', 'Today']);
+  });
+
+  it('property: in time order, no duplicate key, ends with Today, and never an imagined view', () => {
+    const planArb = fc.record({ year: fc.integer({ min: 1850, max: 1960 }), id: fc.integer({ min: 0, max: 5 }) });
+    const photoArb = fc.record({ year: fc.integer({ min: 1900, max: 2030 }), id: fc.integer({ min: 0, max: 5 }), holds: fc.boolean() });
+    fc.assert(
+      fc.property(fc.array(planArb, { maxLength: 6 }), fc.array(photoArb, { maxLength: 6 }), (plans, photos) => {
+        const input = plans.map((p) => ({ sourceId: `plan_${p.id}`, planName: `the ${p.year} plan`, label: `${p.year} plan`, years: String(p.year) }));
+        const pics = photos.map((p) => photo({ id: `ph_${p.id}`, year: p.year, bounds: p.holds ? [632295, 4834745, 632715, 4835185] : [600000, 4800000, 600100, 4800100] }));
+        const { stops } = yearStops({ plans: input, lot: LOT, photos: pics });
+        expect(stops.length).toBeGreaterThanOrEqual(1);
+        expect(stops[stops.length - 1]?.key).toBe('today');
+        expect(stops.filter((s) => s.key === 'today')).toHaveLength(1);
+        expect(new Set(stops.map((s) => s.key)).size).toBe(stops.length);
+        for (let i = 1; i < stops.length; i += 1) expect((stops[i] as (typeof stops)[number]).sortYear).toBeGreaterThanOrEqual((stops[i - 1] as (typeof stops)[number]).sortYear);
+        // Every layer is a plan, a photograph or today: there is no imagined kind to hold.
+        for (const s of stops) expect(['plan', 'photo', 'today']).toContain(s.layer.kind);
+        expect(JSON.stringify(stops)).not.toMatch(/imagined/i);
+        // The first stop is a plan when the lot has one.
+        if (input.length > 0) expect(defaultStop(stops)?.layer.kind).toBe('plan');
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it('ignores a plan listed twice and the imagined views entirely', () => {
+    const { stops } = yearStops({ plans: [...PLANS, ...PLANS], lot: LOT, photos: PHOTOS });
+    expect(stops.map((s) => s.key)).toEqual(['fip_v3_1911_229', 'fip_v3_1935_229', 'photo:aerial-1939', 'today']);
+  });
+});
+
+describe('the lens layer (P15)', () => {
+  it('shows today over a plan or the 1939 photograph, and the first plan over Today', () => {
+    const { stops } = yearStops({ plans: PLANS, lot: LOT, photos: PHOTOS });
+    const byKey = (key: string) => stops.find((s) => s.key === key)?.layer as never;
+    expect(lensLayerFor(byKey('fip_v3_1935_229'), stops)).toEqual({ kind: 'today' });
+    expect(lensLayerFor(byKey('photo:aerial-1939'), stops)).toEqual({ kind: 'today' });
+    expect(lensLayerFor(byKey('today'), stops)).toEqual({ kind: 'plan', sourceId: 'fip_v3_1911_229' });
+    expect(lensLabel({ kind: 'today' }, stops)).toBe('today');
+    expect(lensLabel({ kind: 'plan', sourceId: 'fip_v3_1911_229' }, stops)).toBe('1911');
+  });
+
+  it('gives no lens layer over Today when the lot has no plan', () => {
+    const { stops } = yearStops({ plans: [], lot: LOT, photos: PHOTOS });
+    expect(lensLayerFor({ kind: 'today' }, stops)).toBeNull();
+  });
+
+  it('property: never the chosen layer, never an imagined view, always a layer of the row', () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 1850, max: 1960 }), { minLength: 1, maxLength: 5 }), fc.boolean(), fc.nat(10), (plans, withPhotos, pick) => {
+        const input = plans.map((y, i) => ({ sourceId: `plan_${i}`, planName: `the ${y} plan`, label: `${y} plan`, years: String(y) }));
+        const { stops } = yearStops({ plans: input, lot: LOT, photos: withPhotos ? PHOTOS : [] });
+        const chosen = stops[pick % stops.length] as (typeof stops)[number];
+        const lens = lensLayerFor(chosen.layer, stops);
+        expect(lens).not.toBeNull();
+        if (lens) {
+          expect(layerKey(lens)).not.toBe(layerKey(chosen.layer));
+          expect(['plan', 'photo', 'today']).toContain(lens.kind);
+          expect(stops.some((s) => layerKey(s.layer) === layerKey(lens))).toBe(true);
+        }
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
+
+describe("the dig slip's thumbnail (requirement 12.3)", () => {
+  const coal = view('coal-yard', ['use_a']);
   it('goes only to a slip whose line is a use on the lot that a view is about', () => {
     expect(streetViewForSlip({ kind: 'use', featureId: 'use_a' }, [coal])?.slug).toBe('coal-yard');
     expect(streetViewForSlip({ kind: 'near', featureId: 'use_a' }, [coal])).toBeNull();
@@ -241,81 +315,47 @@ describe('the dig slip\'s thumbnail (requirement 12.3)', () => {
   });
 });
 
-describe('the caption under the view (P12)', () => {
-  const lefts: ThenShown[] = [
+describe('the caption under the frame (P12)', () => {
+  const shown: FrameShown[] = [
     { kind: 'plan', years: '1911' },
     { kind: 'plan', years: '1931-35' },
     { kind: 'photo', year: 1939, approximate: true },
-    { kind: 'imagined', planName: 'the 1911 plan' },
-    { kind: 'imagined', planName: 'the 1931-35 plan' },
+    { kind: 'today', photoYear: 2025 },
+    { kind: 'today', photoYear: null },
   ];
-  const rights = [{ kind: 'photo' as const, year: 2025 }, { kind: 'outlines' as const }];
 
-  it('says what each side is, in the words the brief gives', () => {
-    expect(layerCaption(lefts[0] as ThenShown, rights[0] as never).text).toBe('Left: the 1911 plan, as digitized. Right: 2025 aerial photograph, City of Toronto.');
-    expect(layerCaption(lefts[2] as ThenShown, rights[0] as never).text).toBe('Left: 1939 aerial photograph, City of Toronto, placed approximately. Right: 2025 aerial photograph, City of Toronto.');
-    expect(layerCaption(lefts[3] as ThenShown, rights[0] as never).text).toBe('Left: Imagined from the 1911 plan. Not a photograph. Right: 2025 aerial photograph, City of Toronto.');
-    expect(layerCaption(lefts[0] as ThenShown, rights[1] as never).text).toContain("Right: today's building outlines and lot lines, City of Toronto.");
+  it('names what is on screen, in plain words', () => {
+    expect(frameCaption(shown[0] as FrameShown).text).toBe('The 1911 plan, as digitized.');
+    expect(frameCaption(shown[1] as FrameShown).text).toBe('The 1931-35 plan, as digitized.');
+    expect(frameCaption(shown[2] as FrameShown).text).toBe('1939 aerial photograph, City of Toronto, placed approximately.');
+    expect(frameCaption(shown[3] as FrameShown).text).toBe('2025 aerial photograph, City of Toronto.');
+    expect(frameCaption(shown[4] as FrameShown).text).toBe("Today's building outlines and lot lines, City of Toronto.");
+    expect(frameCaption(shown[3] as FrameShown, true).text).toBe('Showing today underneath. 2025 aerial photograph, City of Toronto.');
     expect(imaginedLine('the 1911 plan').text).toBe('Imagined from the 1911 plan. Not a photograph.');
-    expect(photoLine(1939).text).toBe('1939 aerial photograph, City of Toronto.');
   });
 
-  it('every caption with an imagined layer says "Imagined" and "Not a photograph"; no other caption does; all pass the sentence check', () => {
-    for (const l of lefts) {
-      for (const r of rights) {
-        const s = layerCaption(l, r);
-        expect(findBannedWords(s.text), s.text).toEqual([]);
-        expect(checkSentence(s.text, s.pack).ok, s.text).toBe(true);
-        expect(s.text.includes('Imagined') && s.text.includes('Not a photograph'), s.text).toBe(l.kind === 'imagined');
-        if (l.kind !== 'imagined') expect(s.text).not.toMatch(/imagined|not a photograph/i);
+  it('never says imagined, passes the sentence check and has no banned word; only the 1939 photograph says it is approximate', () => {
+    for (const s of shown) {
+      for (const underneath of [false, true]) {
+        const c = frameCaption(s, underneath);
+        expect(findBannedWords(c.text), c.text).toEqual([]);
+        expect(checkSentence(c.text, c.pack).ok, c.text).toBe(true);
+        expect(c.text).not.toMatch(/imagined|not a photograph/i);
+        expect(c.text.includes('placed approximately')).toBe(s.kind === 'photo' && s.approximate);
+        expect(c.text.startsWith('Showing today underneath.')).toBe(underneath);
       }
     }
   });
 
-  it('property: for any years and plan names the lines hold, an imagined caption names the plan and a real one never says imagined', () => {
+  it('property: for any years the caption holds them in its pack, and an imagined caption names its plan', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1800, max: 2030 }), fc.integer({ min: 1800, max: 2030 }), fc.boolean(), (a, b, approximate) => {
-        const imaginedCaption = layerCaption({ kind: 'imagined', planName: `the ${a} plan` }, { kind: 'photo', year: b }).text;
-        expect(imaginedCaption).toContain(`Imagined from the ${a} plan. Not a photograph.`);
-        const real = layerCaption({ kind: 'photo', year: a, approximate }, { kind: 'photo', year: b }).text;
-        expect(real).not.toMatch(/imagined/i);
-        expect(real.includes('placed approximately')).toBe(approximate);
-      }),
-    );
-  });
-});
-
-describe('the frame that holds a whole imagined picture', () => {
-  const tile = { corners: CORNERS, widthPx: 3626, heightPx: 4096 };
-  const topdown: Bounds = [632450, 4834900, 632560, 4835020];
-
-  it('is never smaller than the lot frame, holds all four corners of the picture, and keeps the aspect', () => {
-    const base = compareModel({ lot: LOT, tile, buildings: [], lots: [] });
-    const held = compareModel({ lot: LOT, tile, buildings: [], lots: [], include: topdown });
-    expect(held.viewBox.width).toBeGreaterThanOrEqual(base.viewBox.width);
-    expect(held.viewBox.height).toBeGreaterThanOrEqual(base.viewBox.height);
-    expect(held.viewBox.width / held.viewBox.height).toBeCloseTo(4 / 3, 1);
-    for (const corner of boundsCorners(topdown)) {
-      const [x, y] = worldToPixel(TRANSFORM, corner);
-      expect(x).toBeGreaterThanOrEqual(held.viewBox.x);
-      expect(x).toBeLessThanOrEqual(held.viewBox.x + held.viewBox.width);
-      expect(y).toBeGreaterThanOrEqual(held.viewBox.y);
-      expect(y).toBeLessThanOrEqual(held.viewBox.y + held.viewBox.height);
-    }
-  });
-
-  it('property: any picture bounds are inside the widened frame', () => {
-    fc.assert(
-      fc.property(fc.double({ min: 632300, max: 632600, noNaN: true }), fc.double({ min: 4834800, max: 4835100, noNaN: true }), fc.double({ min: 10, max: 200, noNaN: true }), fc.double({ min: 10, max: 200, noNaN: true }), fc.constantFrom(1, 4 / 3), (e, n, w, h, aspect) => {
-        const base = compareModel({ lot: LOT, tile, buildings: [], lots: [], aspect }).viewBox;
-        const f = frameHolding(base, [e, n, e + w, n + h], TRANSFORM, aspect);
-        for (const corner of boundsCorners([e, n, e + w, n + h])) {
-          const [x, y] = worldToPixel(TRANSFORM, corner);
-          expect(x).toBeGreaterThanOrEqual(f.x - 1e-6);
-          expect(x).toBeLessThanOrEqual(f.x + f.width + 1e-6);
-          expect(y).toBeGreaterThanOrEqual(f.y - 1e-6);
-          expect(y).toBeLessThanOrEqual(f.y + f.height + 1e-6);
-        }
+        const real = frameCaption({ kind: 'photo', year: a, approximate });
+        expect(real.text).toContain(String(a));
+        expect(checkSentence(real.text, real.pack).ok).toBe(true);
+        expect(real.text).not.toMatch(/imagined/i);
+        expect(real.text.includes('placed approximately')).toBe(approximate);
+        expect(imaginedLine(`the ${b} plan`).text).toContain(`Imagined from the ${b} plan. Not a photograph.`);
       }),
     );
   });

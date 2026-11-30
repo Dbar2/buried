@@ -94,9 +94,9 @@ export function Postcards({ views, load }: { views: readonly ImaginedView[]; loa
   if (withStreet.length === 0) return null;
   return (
     <section className="lc-section lc-imagined" aria-labelledby="lc-imagined-heading" data-testid="lc-imagined">
-      <h2 id="lc-imagined-heading" className="lc-section-heading">
+      <h3 id="lc-imagined-heading" className="lc-section-heading">
         {copy.PICTURES.heading}
-      </h2>
+      </h3>
       {withStreet.map((v) => (
         <Card key={v.slug} view={v} load={load} />
       ))}
