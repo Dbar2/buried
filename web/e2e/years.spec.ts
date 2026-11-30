@@ -211,6 +211,14 @@ test.describe('the watchman', () => {
     await expect(slip(page)).toHaveText("That's today, showing through.");
   });
 
+  test('over Today the lens shows a plan, and he names that plan, not today', async ({ page }) => {
+    await open(page);
+    await years(page).getByRole('radio', { name: /^Today / }).check();
+    await hover(page);
+    await expect(lens(page)).toHaveAttribute('data-layer', 'fip_v3_1911_229');
+    await expect(slip(page)).toHaveText("That's 1911, showing through.");
+  });
+
   test('on the "Not dug yet" page his spade has not reached this far', async ({ page }) => {
     await page.goto(`/lot/${NOT_COVERED_LOT}`);
     await expect(page.getByTestId('lc-tag')).toHaveText('Not covered yet');

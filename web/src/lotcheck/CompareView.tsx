@@ -8,6 +8,7 @@ import { clampToFrame, easeToward, LENS_EASE_MS, LENS_RADIUS_PX, lensRadius } fr
 import { APPROXIMATE_NOTE, defaultStop, frameCaption, layerKey, lensLabel, lensLayerFor, photoPlacement, placementText, tilePlacement, yearStops } from './photos';
 import type { FrameShown, StopLayer } from './photos';
 import type { Pictures } from './usePictures';
+import type { LensShows } from './watchman';
 
 export type ComparePlan = {
   sourceId: string;
@@ -35,8 +36,8 @@ export type CompareViewProps = {
   pictures?: Pictures;
   /** Called once when the first plan's tile has loaded (or failed): the pictures after it may be requested. */
   onPlanReady?: () => void;
-  /** Called once when the lens (or "Show today underneath") is first used: the watchman says something. */
-  onLensUsed?: () => void;
+  /** Called when the lens (or "Show today underneath") is shown, with what it shows: the watchman names that layer. */
+  onLensUsed?: (shows: LensShows) => void;
   /** For tests: the stop the row starts on, by its place in the row. Default: the first plan. */
   initialStop?: number;
 };
@@ -74,7 +75,6 @@ export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan,
   const innerEl = useRef<HTMLDivElement>(null);
   const requested = useRef(new Set<string>());
   const readyTold = useRef(false);
-  const usedTold = useRef(false);
   const target = useRef({ x: 0, y: 0 });
   const current = useRef({ x: 0, y: 0 });
   const size = useRef({ r: LENS_RADIUS_PX });
@@ -186,13 +186,15 @@ export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lensOn]);
 
-  // The watchman is told once, the first time the lens is shown (by hand or by the button).
+  // The watchman is told when the lens (or the button) is shown, and what it shows: today, or the first plan over Today.
+  const lensShows: LensShows | null = lensLayer ? (lensLayer.kind === 'plan' ? { kind: 'plan', year: stops.find((s) => s.key === lensLayer.sourceId)?.year ?? '' } : { kind: 'today' }) : null;
+  const lensShowsText = lensShows ? (lensShows.kind === 'plan' ? lensShows.year : 'today') : '';
   useEffect(() => {
-    if ((lensOn || underneath) && !usedTold.current) {
-      usedTold.current = true;
-      onLensUsed?.();
+    if ((lensOn || underneath) && lensShows && (lensShows.kind === 'today' || lensShows.year !== '')) {
+      onLensUsed?.(lensShows);
     }
-  }, [lensOn, underneath, onLensUsed]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lensOn, underneath, lensShowsText, onLensUsed]);
 
   if (!base || !baseTransform || !stop || !frameLayer) return <p className="lc-compare-note">No plan picture is loaded for this lot.</p>;
 

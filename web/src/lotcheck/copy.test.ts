@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkSentence, findBannedWords, INDUSTRIAL_ENTRIES } from '../evidence';
 import type { SourceRegistry } from '../evidence';
 import { makeSource, P1911, P1935 } from '../evidence/testing/fixtures';
-import { ALL_FIXED_COPY, countsAsIndustrial, coverageSentences, coverageText, LEDGER_LEAD, ledgerMessage, plansSlot, WATCHMAN, WATCHMAN_EXAMPLE, YEARS } from './copy';
+import { ALL_FIXED_COPY, countsAsIndustrial, coverageSentences, coverageText, LEDGER_LEAD, ledgerMessage, lensUsedPlan, plansSlot, WATCHMAN, WATCHMAN_EXAMPLE, YEARS } from './copy';
 
 describe('lot check copy', () => {
   it('has no banned word in any fixed string', () => {
@@ -41,6 +41,17 @@ describe('lot check copy', () => {
       expect(line, line).not.toMatch(/industrial|coal|yard|stood|lettered|recorded|plan\b/i);
     }
     for (const entry of INDUSTRIAL_ENTRIES) for (const line of lines) expect(line.toLowerCase().includes(entry), `${entry} in ${line}`).toBe(false);
+  });
+
+  it('P17: the line that names a plan holds only that plan\'s own year label, is short and has no banned word', () => {
+    for (const year of ['1911', '1931-35', '1947']) {
+      const line = lensUsedPlan(year);
+      expect(line.length).toBeLessThanOrEqual(90);
+      expect(findBannedWords(line), line).toEqual([]);
+      expect(line.match(/\d+(-\d+)?/g)).toEqual([year]);
+      expect(line, line).not.toMatch(/industrial|coal|yard|stood|lettered|recorded|plan\b/i);
+    }
+    expect(lensUsedPlan('1911')).toBe("That's 1911, showing through.");
   });
 
   it('gives the exact lines the brief asks for', () => {

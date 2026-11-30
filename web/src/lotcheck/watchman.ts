@@ -2,15 +2,18 @@
  * The watchman (spec 08 requirement 14): which line he says, when, and whether he has been sent away. Pure, so a
  * test can read every rule. He says what to do next and never a finding; the lines are fixed copy (`copy.ts`).
  */
-import { WATCHMAN } from './copy';
+import { lensUsedPlan, WATCHMAN } from './copy';
 import type { LotTag } from './copy';
 
 /** After this long with nothing typed on the Landing he suggests an address (requirement 14.3). */
 export const IDLE_MS = 12000;
 
+/** What the lens shows when it is first used: today (over a plan or the 1939 photograph), or a plan (over Today), with the plan's year label. */
+export type LensShows = { kind: 'today' } | { kind: 'plan'; year: string };
+
 export type Situation =
   | { page: 'landing'; typed: boolean; idle: boolean }
-  | { page: 'result'; tag: LotTag; lensUsed: boolean }
+  | { page: 'result'; tag: LotTag; lensUsed: boolean; lensShows?: LensShows }
   | { page: 'not_dug' }
   | { page: 'not_found' }
   | { page: 'quiet' };
@@ -24,7 +27,8 @@ export function watchmanLine(s: Situation): string | null {
     case 'result':
       // A lot the plans do not cover yet is a "not dug yet" lot, whatever page shows it.
       if (s.tag === 'not_covered') return WATCHMAN.notDug;
-      if (s.lensUsed) return WATCHMAN.lensUsed;
+      // He names the layer the lens shows: "today" over a plan or the photograph, the plan's year over Today.
+      if (s.lensUsed) return s.lensShows?.kind === 'plan' ? lensUsedPlan(s.lensShows.year) : WATCHMAN.lensUsed;
       // "Found something" is said only where the plans letter a use on or next to the lot; a quiet lot gets the plain line.
       return s.tag === 'no_industrial' ? WATCHMAN.resultQuiet : WATCHMAN.result;
     case 'not_dug':

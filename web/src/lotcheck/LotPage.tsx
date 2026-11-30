@@ -24,6 +24,7 @@ import type { Pictures } from './usePictures';
 import { useLotData, useBuildings } from './useLotData';
 import { Watchman } from './WatchmanFigure';
 import { watchmanLine } from './watchman';
+import type { LensShows } from './watchman';
 import '../styles/lotcheck.css';
 import '../styles/night.css';
 
@@ -117,7 +118,7 @@ function Row({ row, index, showCrop, todayPending }: { row: PlanRow | TodayRow; 
 type Prepared = { loaded: LoadedData; lots: Layer; buildings: Layer; addresses: Layer };
 type BodyData = Prepared & { pictures: Pictures };
 
-function Body({ check, data, afterPaint, planReady, onLensUsed, onPlanReady }: { check: Extract<LotCheck, { kind: 'check' }>; data: BodyData; afterPaint: boolean; planReady: boolean; onLensUsed: () => void; onPlanReady: () => void }) {
+function Body({ check, data, afterPaint, planReady, onLensUsed, onPlanReady }: { check: Extract<LotCheck, { kind: 'check' }>; data: BodyData; afterPaint: boolean; planReady: boolean; onLensUsed: (shows: LensShows) => void; onPlanReady: () => void }) {
   const phone = usePhone();
   const [copied, setCopied] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
@@ -308,8 +309,8 @@ export function LotPage() {
   }, [ready, lotId, buildingsLayer]);
 
   const address = check?.kind === 'check' ? (check.title.text === 'This lot' ? null : check.title.text) : null;
-  const [lensUsed, setLensUsed] = useState(false);
-  const onLensUsed = useCallback(() => setLensUsed(true), []);
+  const [lensUsed, setLensUsed] = useState<LensShows | null>(null);
+  const onLensUsed = useCallback((shows: LensShows) => setLensUsed((old) => (JSON.stringify(old) === JSON.stringify(shows) ? old : shows)), []);
   // The watchman's picture (52 KB) is fetched after the plan tile, like the other pictures (requirement 1.4): he arrives
   // once the plan is in. Where there is no plan to wait for (a lot outside the coverage) he arrives with the page.
   const [planReady, setPlanReady] = useState(false);
@@ -317,7 +318,7 @@ export function LotPage() {
   const said =
     check?.kind === 'check'
       ? planReady || check.compare.planSourceIds.length === 0
-        ? watchmanLine({ page: 'result', tag: check.verdict.tag, lensUsed })
+        ? watchmanLine({ page: 'result', tag: check.verdict.tag, lensUsed: lensUsed !== null, lensShows: lensUsed ?? undefined })
         : null
       : check?.kind === 'not_covered' || (lotId === null && prepared !== null)
         ? watchmanLine({ page: 'not_dug' })

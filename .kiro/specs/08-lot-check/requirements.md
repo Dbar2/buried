@@ -275,11 +275,14 @@ column of text.
 14.3 HIS lines are fixed copy (`copy.ts`) and are exactly these. Landing, on arrival: "Evening. Type an
      address, or pick a lot that glows. I'll hold the lantern." Landing, after 12 s with nothing typed: "Not
      sure? Try 2A Percy St." Result, on arrival: "Found something. Step through the years, then hold my
-     lantern over the picture." Result, after the lens is first used: "That's today, showing through."
+     lantern over the picture." Result, after the lens is first used: "That's today, showing through." WHEN
+     the chosen year is Today, so that the lens shows a plan, it SHALL name that plan's year instead:
+     "That's 1911, showing through." (session 058).
      "Not dug yet" page: "My spade hasn't reached this far. One block so far, and I'm only one ghost."
      Unknown route: "Nothing down this hole. Back to the street?" with a link to the Landing.
 14.4 NO line SHALL hold a banned word or exceed 90 characters. THE watchman SHALL say what to do next and
-     SHALL NOT state a finding, a use, a year, a tag or a source: honesty rule 17 covers him as it covers
+     SHALL NOT state a finding, a use, a year, a tag or a source, EXCEPT that the lens line names the year
+     of the plan the lens is showing (the name of the picture, as the lens's own label does): honesty rule 17 covers him as it covers
      the dig. [PBT: P17]
 14.5 WHEN he first appears HE SHALL drift up from the bottom edge in 500 ms and the slip SHALL unfold
      after him in 200 ms. UNDER reduced motion he is simply there.

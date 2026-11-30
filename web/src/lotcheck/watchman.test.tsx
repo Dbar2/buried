@@ -27,6 +27,16 @@ describe('which line the watchman says', () => {
     expect(watchmanLine({ page: 'result', tag: 'industrial_next', lensUsed: false })).toBe(WATCHMAN.result);
   });
 
+  it('names the layer the lens shows: "today" over a plan, the plan\'s year over Today', () => {
+    expect(watchmanLine({ page: 'result', tag: 'past_industrial', lensUsed: true, lensShows: { kind: 'today' } })).toBe("That's today, showing through.");
+    expect(watchmanLine({ page: 'result', tag: 'past_industrial', lensUsed: true, lensShows: { kind: 'plan', year: '1911' } })).toBe("That's 1911, showing through.");
+    expect(watchmanLine({ page: 'result', tag: 'industrial_next', lensUsed: true, lensShows: { kind: 'plan', year: '1931-35' } })).toBe("That's 1931-35, showing through.");
+    // Before the lens is used the line is the arrival line whatever the lens would show.
+    expect(watchmanLine({ page: 'result', tag: 'past_industrial', lensUsed: false, lensShows: { kind: 'plan', year: '1911' } })).toBe(WATCHMAN.result);
+    // A lot that is not dug yet keeps its own line.
+    expect(watchmanLine({ page: 'result', tag: 'not_covered', lensUsed: true, lensShows: { kind: 'plan', year: '1911' } })).toBe(WATCHMAN.notDug);
+  });
+
   it('does not say "Found something" over a lot where the plans letter nothing', () => {
     expect(watchmanLine({ page: 'result', tag: 'no_industrial', lensUsed: false })).toBe(WATCHMAN.resultQuiet);
     expect(WATCHMAN.resultQuiet).not.toMatch(/found/i);

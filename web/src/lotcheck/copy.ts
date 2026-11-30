@@ -93,6 +93,12 @@ export const WATCHMAN = {
   notFound: 'Nothing down this hole. Back to the street?',
 } as const;
 
+/**
+ * Said when the lens shows a plan, which happens only over Today (session 058): the year is the plan's own label
+ * ("1911", "1931-35"), the name of the picture under the lens. It is not a finding.
+ */
+export const lensUsedPlan = (year: string): string => `That's ${year}, showing through.`;
+
 /** The address the watchman suggests. It is an address in the committed address points (a test checks). */
 export const WATCHMAN_EXAMPLE = '2A Percy St';
 export const WATCHMAN_UI = {
@@ -171,6 +177,8 @@ export const ALL_FIXED_COPY: readonly string[] = [
   ...Object.values(STEPS).map((s) => s.heading),
   ...Object.values(YEARS),
   ...Object.values(WATCHMAN),
+  lensUsedPlan('1911'),
+  lensUsedPlan('1931-35'),
   ...Object.values(WATCHMAN_UI),
   ledgerMessage(WATCHMAN_EXAMPLE),
   ...Object.values(ACTIONS),
