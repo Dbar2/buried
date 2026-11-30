@@ -138,12 +138,12 @@ test('"As it may have looked" sits directly under the years, on the record sheet
   await open(page);
   const section = page.getByTestId('lc-imagined');
   await expect(section.getByRole('heading', { name: 'As it may have looked' })).toBeVisible();
-  // On the sheet, directly under the years (requirement 13.10).
+  // On the sheet, directly under the frame's caption (requirement 13.10; session 058: the years are above the frame).
   await expect(page.getByTestId('lc-record').getByTestId('lc-imagined')).toHaveCount(1);
-  const yearsBox = (await page.getByTestId('lc-years').boundingBox()) as { y: number; height: number };
+  const captionBox = (await page.getByTestId('lc-caption').boundingBox()) as { y: number; height: number };
   const sectionBox = (await section.boundingBox()) as { y: number };
-  expect(sectionBox.y).toBeGreaterThanOrEqual(yearsBox.y + yearsBox.height);
-  expect(sectionBox.y - (yearsBox.y + yearsBox.height)).toBeLessThan(220);
+  expect(sectionBox.y).toBeGreaterThanOrEqual(captionBox.y + captionBox.height);
+  expect(sectionBox.y - (captionBox.y + captionBox.height)).toBeLessThan(220);
   const card = page.getByTestId('lc-postcard');
   await expect(card).toHaveCount(1);
   await expect(page.getByTestId('lc-postcard-caption')).toHaveText('The coal and wood yard of J. W. Corson & Co. Imagined from the 1911 plan. Not a photograph.');

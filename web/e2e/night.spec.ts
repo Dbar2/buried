@@ -192,14 +192,20 @@ test.describe('the reveal', () => {
     for (let i = 1; i < timing.rows.length; i++) expect(timing.rows[i]).toBeGreaterThan(timing.rows[i - 1] as number);
   });
 
-  test('at 1440 by 900 at least the top third of the compare map is on screen without scrolling, and the stamp reads', async ({ page }) => {
+  test('at 1440 by 900 the years row is on screen without scrolling, the picture starts under it, and the stamp reads', async ({ page }) => {
     await page.goto('/lot/5451729');
     await expect(page.getByTestId('lc-frame')).toHaveAttribute('data-ready', 'true');
     await finite(page);
+    // Session 058: the years are above the picture, so the first screen holds the instruction and the years, and the picture begins under them
+    // (with step 2's heading at the top of the window the whole picture is on screen: years.spec.ts).
+    const years = await page.getByTestId('lc-years').boundingBox();
     const box = await page.getByTestId('lc-frame').boundingBox();
+    expect(years).not.toBeNull();
     expect(box).not.toBeNull();
+    const y = years as { y: number; height: number };
     const b = box as { y: number; height: number };
-    expect(b.y + b.height / 3, 'the top third of the map ends inside the window').toBeLessThanOrEqual(900);
+    expect(y.y + y.height, 'the years end inside the window').toBeLessThanOrEqual(900);
+    expect(b.y, 'the picture begins inside the window').toBeLessThan(900);
     const stamp = await page.getByTestId('lc-tag').evaluate((el) => {
       const s = getComputedStyle(el);
       return { opacity: Number(s.opacity), size: parseFloat(s.fontSize), border: parseFloat(s.borderTopWidth) };
