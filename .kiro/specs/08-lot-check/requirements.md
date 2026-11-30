@@ -286,6 +286,6 @@ column of text.
 
 ## Small fixes (session 057)
 
-15.1 ON a phone THE suggestion list SHALL NOT cover the "Dig" button (it pushes the button down).
+15.1 ON a phone THE suggestion list SHALL NOT cover the "Dig" button: the list (and the messages) open under it.
 15.2 A press on "Dig" or on a lit lot SHALL flare the lantern for 150 ms (none under reduced motion).
 15.3 THE Sources page SHALL list the watchman among the decorative illustrations.

@@ -1,8 +1,9 @@
 /**
- * Photographs and imagined views on the Result (session 055). 2A Percy St opens with the 1911 plan against today's
- * aerial photograph; the Then side can be the 1931-35 plan, the 1939 photograph or an imagined view, the Now side the
- * photograph or the outlines. Screenshots: e2e/output/photos-*.png. Run after `npm run build`:
- * `npx playwright test -c playwright.lotcheck.config.ts photos`. No sleeps: each step waits for a data attribute.
+ * Photographs, plans and imagined views on the Result (sessions 055 and 057). 2A Percy St opens on the 1911 plan; the
+ * row of years under the frame chooses the 1931-35 plan, the 1939 photograph or today's photograph. An imagined view
+ * is never in the frame: it is the postcard "As it may have looked", directly under the years. Screenshots:
+ * e2e/output/photos-*.png. Run after `npm run build`: `npx playwright test -c playwright.lotcheck.config.ts photos`.
+ * No sleeps: each step waits for a data attribute.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -19,12 +20,11 @@ const NOT_COVERED_LOT = '10627008';
 
 test.use({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
 
-const then = (page: Page) => page.getByRole('radiogroup', { name: 'Then' });
-const now = (page: Page) => page.getByRole('radiogroup', { name: 'Now' });
+const years = (page: Page) => page.getByRole('radiogroup', { name: 'Years' });
 const frame = (page: Page) => page.getByTestId('lc-frame');
 const caption = (page: Page) => page.getByTestId('lc-caption');
 
-/** Everything the record says: the tag, the inscription, the sentences, the rows. It must not change with the layers. */
+/** Everything the record says: the tag, the inscription, the sentences, the rows. It must not change with the year. */
 async function record(page: Page): Promise<string[]> {
   return page.evaluate(() =>
     [
@@ -44,87 +44,56 @@ async function open(page: Page, lot = PERCY_LOT) {
   await expect(frame(page)).toHaveAttribute('data-ready', 'true');
 }
 
-test('the plan against today\'s photograph is what a visitor sees first', async ({ page }) => {
+test('the first plan is what a visitor sees first, with nothing imagined in the frame', async ({ page }) => {
   await open(page);
-  await expect(frame(page)).toHaveAttribute('data-then', 'fip_v3_1911_229');
-  await expect(frame(page)).toHaveAttribute('data-now', 'photo');
-  await expect(then(page).getByRole('radio', { name: '1911 plan' })).toBeChecked();
-  await expect(now(page).getByRole('radio', { name: 'Today, photo' })).toBeChecked();
-  await expect(caption(page)).toHaveText('Left: the 1911 plan, as digitized. Right: 2025 aerial photograph, City of Toronto.');
-  await expect(page.getByTestId('lc-now-image')).toHaveAttribute('href', '/lotcheck/aerial/today-2025.jpg');
-  // The lot is outlined on both sides, over the picture.
-  await expect(page.getByTestId('lc-outline-plan')).toBeVisible();
-  await expect(page.getByTestId('lc-outline-today')).toBeVisible();
-  // Nothing imagined is the default.
-  await expect(page.getByTestId('lc-then-image')).toHaveCount(0);
+  await expect(frame(page)).toHaveAttribute('data-layer', 'fip_v3_1911_229');
+  await expect(years(page).getByRole('radio', { name: /^1911 / })).toBeChecked();
+  await expect(caption(page)).toHaveText('The 1911 plan, as digitized.');
+  // The lot is outlined, over the picture.
+  await expect(page.getByTestId('lc-outline')).toBeVisible();
+  await expect(page.locator('.lc-pictures image.lc-scan')).toHaveCount(1);
+  // The years: the plans, 1939, Today; each with its year large and a plain label under it.
+  await expect(years(page).locator('.lc-stop-year')).toHaveText(['1911', '1931-35', '1939', 'Today']);
+  await expect(years(page).locator('.lc-stop-label')).toHaveText(['fire-insurance plan', 'fire-insurance plan', 'aerial photograph', 'aerial photograph']);
+  // No imagined view is a stop, and none is drawn in the frame.
+  await expect(page.getByRole('radio', { name: /magined/ })).toHaveCount(0);
+  await expect(page.locator('.lc-imagined-image')).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('[href*="topdown"]')).toHaveCount(0);
 });
 
-test('every layer pair: the picture and the caption change, the record does not', async ({ page }) => {
+test('every year: the picture and the caption change, the record does not', async ({ page }) => {
   await open(page);
   const before = await record(page);
   expect(before.length).toBeGreaterThan(5);
-  const thens = [
-    { label: '1911 plan', key: 'fip_v3_1911_229', caption: /^Left: the 1911 plan, as digitized\./, slug: 'plan-1911' },
-    { label: '1931-35 plan', key: 'fip_v3_1935_229', caption: /^Left: the 1931-35 plan, as digitized\./, slug: 'plan-1935' },
-    { label: '1939 photo', key: 'photo:aerial-1939', caption: /^Left: 1939 aerial photograph, City of Toronto, placed approximately\./, slug: 'photo-1939' },
-    { label: 'Imagined, about 1911', key: 'imagined:coal-yard', caption: /^Left: Imagined from the 1911 plan\. Not a photograph\./, slug: 'imagined-1911' },
+  const stops = [
+    { label: '1911', key: 'fip_v3_1911_229', caption: 'The 1911 plan, as digitized.', announce: 'Now showing the 1911 plan', slug: 'plan-1911' },
+    { label: '1931-35', key: 'fip_v3_1935_229', caption: 'The 1931-35 plan, as digitized.', announce: 'Now showing the 1931-35 plan', slug: 'plan-1935' },
+    { label: '1939', key: 'photo:aerial-1939', caption: '1939 aerial photograph, City of Toronto, placed approximately.', announce: 'Now showing the 1939 aerial photograph, placed approximately', slug: 'photo-1939' },
+    { label: 'Today', key: 'today', caption: '2025 aerial photograph, City of Toronto.', announce: 'Now showing the 2025 aerial photograph of today', slug: 'today' },
   ];
-  const nows = [
-    { label: 'Today, photo', attr: 'photo', caption: /Right: 2025 aerial photograph, City of Toronto\.$/, slug: 'photo' },
-    { label: 'Today, outlines', attr: 'outlines', caption: /Right: today's building outlines and lot lines, City of Toronto\.$/, slug: 'outlines' },
-  ];
-  const seenImages = new Set<string>();
-  for (const n of nows) {
-    await now(page).getByRole('radio', { name: n.label }).check();
-    await expect(frame(page)).toHaveAttribute('data-now', n.attr);
-    for (const t of thens) {
-      await then(page).getByRole('radio', { name: t.label }).check();
-      await expect(frame(page)).toHaveAttribute('data-then', t.key);
-      await expect(frame(page)).toHaveAttribute('data-then-ready', 'true');
-      await expect(caption(page)).toHaveText(t.caption);
-      await expect(caption(page)).toHaveText(n.caption);
-      if (t.key.startsWith('imagined') || t.key.startsWith('photo')) {
-        const href = (await page.getByTestId('lc-then-image').getAttribute('href')) ?? '';
-        seenImages.add(href);
-      }
-      expect(await record(page), `${t.label} with ${n.label}`).toEqual(before);
-      await page.getByTestId('lc-compare').screenshot({ path: `${OUT}/photos-${t.slug}-${n.slug}-desktop.png` });
-    }
+  const outline = await page.getByTestId('lc-outline').getAttribute('d');
+  for (const s of stops) {
+    await years(page).getByRole('radio', { name: new RegExp(`^${s.label} `) }).check();
+    await expect(frame(page)).toHaveAttribute('data-layer', s.key);
+    await expect(frame(page)).toHaveAttribute('data-layer-ready', 'true');
+    await expect(caption(page)).toHaveText(s.caption);
+    // The first plan is already chosen, so only the others are announced.
+    if (s.key !== 'fip_v3_1911_229') await expect(page.getByTestId('lc-announce')).toHaveText(s.announce);
+    // Under reduced motion the old picture is gone at once.
+    await expect(page.locator('.lc-pictures > svg')).toHaveCount(1);
+    expect(await page.getByTestId('lc-outline').getAttribute('d'), `${s.label} keeps the outline`).toBe(outline);
+    expect(await record(page), `${s.label} keeps the record`).toEqual(before);
+    await page.getByTestId('lc-compare').screenshot({ path: `${OUT}/photos-${s.slug}-desktop.png` });
   }
-  expect([...seenImages].sort()).toEqual(['/lotcheck/aerial/aerial-1939.jpg', '/lotcheck/imagined/coal-yard-topdown.jpg']);
   // The 1939 photograph carries the City's caveat on the frame, beside the lot outline.
-  await then(page).getByRole('radio', { name: '1939 photo' }).check();
+  await years(page).getByRole('radio', { name: /^1939 / }).check();
   await expect(page.getByTestId('lc-approximate')).toHaveText('The 1939 photograph is placed approximately.');
-  // The polite live region announces each change.
-  await then(page).getByRole('radio', { name: 'Imagined, about 1911' }).check();
-  await expect(page.getByTestId('lc-announce')).toHaveText('Now showing a view imagined from the 1911 plan. Not a photograph.');
-  await expect(page.getByTestId('lc-divider')).toHaveAttribute('aria-label', 'Divider between the imagined view and today');
-  await now(page).getByRole('radio', { name: 'Today, photo' }).check();
   await expect(frame(page)).toHaveAttribute('data-now', 'photo');
-  await expect(page.getByTestId('lc-announce')).toHaveText('Now showing the 2025 aerial photograph on the right');
-  await now(page).getByRole('radio', { name: 'Today, outlines' }).check();
-  await expect(page.getByTestId('lc-announce')).toHaveText("Now showing today's outlines on the right");
-});
-
-test('an imagined view is shown whole: its four corners are inside the frame, and its mark is not covered', async ({ page }) => {
-  await open(page);
-  await then(page).getByRole('radio', { name: 'Imagined, about 1911' }).check();
-  await expect(frame(page)).toHaveAttribute('data-then-ready', 'true');
-  const image = page.getByTestId('lc-then-image');
-  const box = await image.boundingBox();
-  const f = await frame(page).boundingBox();
-  expect(box).not.toBeNull();
-  expect(f).not.toBeNull();
-  const b = box as { x: number; y: number; width: number; height: number };
-  const fb = f as { x: number; y: number; width: number; height: number };
-  // The picture is turned with the plan tile, so its bounding box is the largest it can be: it is still inside the frame.
-  expect(b.x).toBeGreaterThanOrEqual(fb.x - 1);
-  expect(b.y).toBeGreaterThanOrEqual(fb.y - 1);
-  expect(b.x + b.width).toBeLessThanOrEqual(fb.x + fb.width + 1);
-  expect(b.y + b.height).toBeLessThanOrEqual(fb.y + fb.height + 1);
-  // Under the divider's default 50 per cent the picture's south-west corner (where "IMAGINED" is set) is left of the divider and is not under a chip.
-  const chip = (await page.getByTestId('lc-chip-left').boundingBox()) as { x: number; y: number; width: number; height: number };
-  expect(chip.y + chip.height).toBeLessThan(fb.y + fb.height / 2);
+  await expect(page.getByTestId('lc-image-frame')).toHaveAttribute('href', '/lotcheck/aerial/aerial-1939.jpg');
+  await years(page).getByRole('radio', { name: /^Today / }).check();
+  await expect(page.getByTestId('lc-image-frame')).toHaveAttribute('href', '/lotcheck/aerial/today-2025.jpg');
+  await expect(page.getByTestId('lc-approximate')).toHaveCount(0);
 });
 
 test('photographs are not asked for before the plan tile, and the Landing never asks for them', async ({ page }) => {
@@ -138,44 +107,54 @@ test('photographs are not asked for before the plan tile, and the Landing never 
   await expect(page.getByTestId('lc-shows')).toHaveText('Each dig shows the old plan, a 1939 aerial photograph, and a photograph of what stands there today.');
   seen.length = 0;
   await open(page);
-  await expect(frame(page)).toHaveAttribute('data-now', 'photo');
+  await expect.poll(() => seen.some((r) => /today-2025\.jpg$/.test(r.url))).toBe(true);
   const firstTile = seen.find((r) => /\/data\/tiles\/[^/]+\.jpg$/.test(r.url));
   const firstPhoto = seen.find((r) => /\/lotcheck\/(aerial|imagined)\/[^/]+\.jpg$/.test(r.url));
   expect(firstTile).toBeDefined();
   expect(firstPhoto).toBeDefined();
   expect((firstPhoto as { t: number }).t).toBeGreaterThanOrEqual((firstTile as { t: number }).t);
-  // Only what the visitor can see is asked for: not the 1939 photograph, not an imagined top-down view (the postcard's street picture is on the sheet).
+  // Only what the visitor can see (or the lens needs) is asked for: not the 1939 photograph, and never a top-down view.
   expect(seen.filter((r) => /aerial-1939|-topdown\.jpg/.test(r.url))).toEqual([]);
   const street = seen.find((r) => /-street\.jpg$/.test(r.url));
   if (street) expect(street.t).toBeGreaterThanOrEqual((firstTile as { t: number }).t);
+  // Choosing 1939 asks for it then.
+  await years(page).getByRole('radio', { name: /^1939 / }).check();
+  await expect.poll(() => seen.some((r) => /aerial-1939\.jpg$/.test(r.url))).toBe(true);
 });
 
-test('a lot with industrial use only next to it has no imagined view, and a lot the plans do not cover has no imagined view', async ({ page }) => {
+test('a lot with industrial use only next to it has no imagined view, and a lot the plans do not cover has none', async ({ page }) => {
   await open(page, NEXT_DOOR_LOT);
   await expect(page.getByTestId('lc-tag')).toHaveText('Industrial use recorded next to this lot');
-  await expect(then(page).getByRole('radio', { name: /Imagined/ })).toHaveCount(0);
-  await expect(then(page).getByRole('radio', { name: '1939 photo' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /magined/ })).toHaveCount(0);
+  await expect(years(page).getByRole('radio', { name: /^1939 / })).toBeVisible();
   await expect(page.getByTestId('lc-imagined')).toHaveCount(0);
   await page.goto(`/lot/${NOT_COVERED_LOT}`);
   await expect(page.getByTestId('lc-tag')).toHaveText('Not covered yet');
-  await expect(page.getByRole('radio', { name: /Imagined/ })).toHaveCount(0);
   await expect(page.getByTestId('lc-imagined')).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: /magined/ })).toHaveCount(0);
 });
 
-test('"As it may have looked": the postcard, its caption, the larger picture, Escape and focus', async ({ page }) => {
+test('"As it may have looked" sits directly under the years, on the record sheet: the postcard, its caption, the larger picture, Escape and focus', async ({ page }) => {
   await open(page);
   const section = page.getByTestId('lc-imagined');
   await expect(section.getByRole('heading', { name: 'As it may have looked' })).toBeVisible();
+  // On the sheet, directly under the years (requirement 13.10).
+  await expect(page.getByTestId('lc-record').getByTestId('lc-imagined')).toHaveCount(1);
+  const yearsBox = (await page.getByTestId('lc-years').boundingBox()) as { y: number; height: number };
+  const sectionBox = (await section.boundingBox()) as { y: number };
+  expect(sectionBox.y).toBeGreaterThanOrEqual(yearsBox.y + yearsBox.height);
+  expect(sectionBox.y - (yearsBox.y + yearsBox.height)).toBeLessThan(220);
   const card = page.getByTestId('lc-postcard');
   await expect(card).toHaveCount(1);
   await expect(page.getByTestId('lc-postcard-caption')).toHaveText('The coal and wood yard of J. W. Corson & Co. Imagined from the 1911 plan. Not a photograph.');
   const image = page.getByTestId('lc-postcard-image');
   await expect(image).toHaveAttribute('src', '/lotcheck/imagined/coal-yard-street.jpg');
+  await image.scrollIntoViewIfNeeded();
   await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(1200);
-  // The picture is shown whole: its box has the picture's own proportions.
+  // The picture is shown whole at a good size: its box has the picture's own proportions.
   const box = (await image.boundingBox()) as { width: number; height: number };
   expect(box.width / box.height).toBeCloseTo(1200 / 800, 1);
-  await page.getByTestId('lc-postcard').scrollIntoViewIfNeeded();
+  expect(box.width).toBeGreaterThanOrEqual(500);
   await image.evaluate((el: HTMLImageElement) => el.decode());
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.screenshot({ path: `${OUT}/photos-postcard-desktop.png` });
@@ -231,32 +210,37 @@ test.describe('the postcard with motion', () => {
   });
 });
 
-test('the layer controls work by keyboard', async ({ page }) => {
+test('the years work by keyboard: arrow keys move through them, and each is announced', async ({ page }) => {
   await open(page);
-  const first = then(page).getByRole('radio', { name: '1911 plan' });
+  const first = years(page).getByRole('radio', { name: /^1911 / });
   await first.focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(frame(page)).toHaveAttribute('data-then', 'fip_v3_1935_229');
+  await page.keyboard.press('ArrowRight');
+  await expect(frame(page)).toHaveAttribute('data-year', 'fip_v3_1935_229');
   await expect(page.getByTestId('lc-announce')).toHaveText('Now showing the 1931-35 plan');
   await page.keyboard.press('ArrowDown');
-  await expect(frame(page)).toHaveAttribute('data-then', 'photo:aerial-1939');
+  await expect(frame(page)).toHaveAttribute('data-year', 'photo:aerial-1939');
+  await page.keyboard.press('ArrowLeft');
+  await expect(frame(page)).toHaveAttribute('data-year', 'fip_v3_1935_229');
 });
 
-test.describe('the sweep and the fade, with motion', () => {
+test.describe('the crossfade, with motion', () => {
   test.use({ reducedMotion: 'no-preference' });
 
-  test('after the divider has swept, today\'s side fades from the outlines to the photograph', async ({ page }) => {
-    await page.goto(`/lot/${PERCY_LOT}`);
-    await expect(frame(page)).toHaveAttribute('data-ready', 'true');
-    // Until the sweep is over the Now side shows the outlines.
-    await expect(frame(page)).toHaveAttribute('data-now', 'outlines');
-    await expect(frame(page)).toHaveAttribute('data-sweep', 'done', { timeout: 8000 });
-    await expect(frame(page)).toHaveAttribute('data-now', 'photo');
-    const t = await page.evaluate(() => {
-      const el = document.querySelector('.lc-now-photo');
-      return el ? getComputedStyle(el).transitionDuration : null;
+  test('choosing a year fades the new picture in over the old one in 400 ms, and the old one is dropped after', async ({ page }) => {
+    await open(page);
+    // Load the 1931-35 tile first, so the decode does not hold the page up while the fade is measured.
+    await years(page).getByRole('radio', { name: /^1931-35 / }).check();
+    await expect(frame(page)).toHaveAttribute('data-layer-ready', 'true');
+    await expect(page.locator('.lc-pictures > svg')).toHaveCount(1);
+    // Choose the 1911 plan inside the page, then read the animations a few frames later (React puts the new picture over the old one).
+    const fade = await page.evaluate(async () => {
+      (document.querySelector('[data-testid="lc-year-fip_v3_1911_229"]') as HTMLInputElement).click();
+      await new Promise((r) => setTimeout(r, 60));
+      const a = document.getAnimations().find((x) => (x as CSSAnimation).animationName === 'lc-fade-in' && (x.effect as KeyframeEffect | null)?.target?.classList.contains('lc-picture'));
+      return a ? { duration: Number(a.effect?.getComputedTiming().duration), pictures: document.querySelectorAll('.lc-pictures > svg').length } : null;
     });
-    expect(t).toBe('0.6s');
+    expect(fade).toEqual({ duration: 400, pictures: 2 });
+    await expect(page.locator('.lc-pictures > svg')).toHaveCount(1);
   });
 });
 
@@ -289,11 +273,13 @@ test.describe('the dig carries a small imagined picture at the layer that letter
     await expect(slips.nth(1)).toHaveText('Coal & Wood Yard, Northern Fuels Co.');
     await expect(slips.nth(0).getByTestId('dig-thumb')).toHaveCount(0);
     await expect(slips.nth(1).getByTestId('dig-thumb')).toHaveCount(0);
+    // The watchman is not shown during the dig (requirement 14.1).
+    await expect(page.getByTestId('lc-watchman')).toHaveCount(0);
     await page.screenshot({ path: `${OUT}/photos-dig-thumb-desktop.png` });
   });
 });
 
-test('the Sources page lists the aerial photographs and the imagined views', async ({ page }) => {
+test('the Sources page lists the aerial photographs, the imagined views and the watchman', async ({ page }) => {
   await page.goto('/sources');
   const aerial = page.getByTestId('sources-aerial');
   await expect(aerial.getByRole('heading', { name: 'Aerial photographs' })).toBeVisible();
@@ -305,6 +291,7 @@ test('the Sources page lists the aerial photographs and the imagined views', asy
   await expect(imagined).toContainText('decoration and illustration, not evidence');
   await expect(page.getByTestId('imagined-list').locator('li')).toHaveCount(9);
   await expect(page.getByTestId('imagined-coal-yard')).toContainText('The coal and wood yard of J. W. Corson & Co.');
+  await expect(page.getByText('the spade and the watchman are illustrations made with an image model')).toBeVisible();
   await aerial.scrollIntoViewIfNeeded();
   const crop = page.getByTestId('aerial-today-2025').locator('img');
   await crop.scrollIntoViewIfNeeded();
@@ -314,20 +301,24 @@ test('the Sources page lists the aerial photographs and the imagined views', asy
   await page.screenshot({ path: `${OUT}/photos-sources-desktop.png` });
 });
 
-test('phone: the layers wrap, every control is 44 px, nothing scrolls sideways', async ({ browser }) => {
+test('phone: the years fit on one line, every stop is 44 px, nothing scrolls sideways', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 2000 }, deviceScaleFactor: 1, hasTouch: true, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await open(page);
-  await expect(frame(page)).toHaveAttribute('data-now', 'photo');
-  const sizes = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.lc-radio span')].map((e) => e.getBoundingClientRect().height));
-  expect(sizes.length).toBe(6);
-  for (const h of sizes) expect(h).toBeGreaterThanOrEqual(44);
+  const sizes = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.lc-stop')].map((e) => ({ h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, top: Math.round(e.getBoundingClientRect().top) })));
+  expect(sizes.length).toBe(4);
+  for (const s of sizes) {
+    expect(s.h).toBeGreaterThanOrEqual(44);
+    expect(s.w).toBeGreaterThanOrEqual(44);
+  }
+  // One line: every stop starts at the same height.
+  expect(new Set(sizes.map((s) => s.top)).size).toBe(1);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBe(0);
   await page.screenshot({ path: `${OUT}/photos-phone-result.png` });
-  await then(page).getByRole('radio', { name: 'Imagined, about 1911' }).check();
-  await expect(frame(page)).toHaveAttribute('data-then-ready', 'true');
-  await page.getByTestId('lc-compare').screenshot({ path: `${OUT}/photos-phone-imagined.png` });
+  await years(page).getByRole('radio', { name: /^Today / }).check();
+  await expect(frame(page)).toHaveAttribute('data-layer-ready', 'true');
+  await page.getByTestId('lc-compare').screenshot({ path: `${OUT}/photos-phone-today.png` });
   writeFileSync(`${OUT}/photos-phone-sizes.json`, `${JSON.stringify(sizes)}\n`);
   await context.close();
 });

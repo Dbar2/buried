@@ -74,6 +74,8 @@ export const YEARS = {
   instructionToday: 'Hold the lantern over the picture to see what stood here.',
   showToday: 'Show today underneath',
   showPlan: 'Show the plan underneath',
+  underneathToday: 'Showing today underneath.',
+  underneathPlan: 'Showing the plan underneath.',
 } as const;
 
 /**

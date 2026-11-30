@@ -1,6 +1,6 @@
 /**
  * The lot check pages in a Chromium with no WebGL (spec 08 task 10): landing to example to result, the tag and the
- * lettering, the divider by keyboard and by drag, the plan switch, the 390 px and 320 px passes, no request under
+ * lettering, the years by keyboard, the three steps, the 390 px and 320 px passes, no request under
  * /unity/ and no WebGL context, and what each page transfers (requirement 1.4). Screenshots go to
  * e2e/output/lotcheck-*.png; the sizes to e2e/output/lotcheck-sizes.json.
  */
@@ -14,7 +14,7 @@ mkdirSync(OUT, { recursive: true });
 
 const PERCY_LOT = '5451729';
 
-// The functional tests run under reduced motion: no dig, no sweep, everything at its end state. The night dig has its own spec (night.spec.ts).
+// The functional tests run under reduced motion: no dig, no crossfade, everything at its end state. The night dig has its own spec (night.spec.ts).
 test.use({ reducedMotion: 'reduce' });
 
 /** Records every WebGL request and the moment the tag first shows, before the page's own script runs. */
@@ -140,87 +140,73 @@ test('/place?lot= shows the same Result, and a lot outside the coverage says "No
   await expect(page.getByTestId('lc-frame')).toHaveCount(0);
 });
 
-test('first paint: the divider is in the middle and the lot outline fills a good part of the frame', async ({ page }) => {
+test('first paint: the frame is wide, the lot outline fills a good part of it, the instruction is above it and the years under it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1500 });
   await page.goto(`/lot/${PERCY_LOT}`);
   const frame = page.getByTestId('lc-frame');
   await expect(frame).toHaveAttribute('data-ready', 'true');
   const box = (await frame.boundingBox())!;
-  const grip = (await page.getByTestId('lc-divider').boundingBox())!;
-  const at = ((grip.x + grip.width / 2 - box.x) / box.width) * 100;
-  expect(Math.abs(at - 50)).toBeLessThanOrEqual(2);
-  const outline = (await page.getByTestId('lc-outline-plan').boundingBox())!;
+  // The frame is as wide as the sheet allows: at least 760 px at 1440 (session 057).
+  expect(box.width).toBeGreaterThanOrEqual(760);
+  const outline = (await page.getByTestId('lc-outline').boundingBox())!;
   expect(Math.max(outline.width / box.width, outline.height / box.height)).toBeGreaterThanOrEqual(0.35);
-  // The frame is about 4:3 and the two labels are on their own sides of the divider.
+  // The frame is about 4:3.
   expect(box.width / box.height).toBeGreaterThan(1.25);
   expect(box.width / box.height).toBeLessThan(1.42);
-  const left = (await page.getByTestId('lc-chip-left').boundingBox())!;
-  const right = (await page.getByTestId('lc-chip-right').boundingBox())!;
-  expect(left.x + left.width).toBeLessThan(grip.x + grip.width / 2);
-  expect(right.x).toBeGreaterThan(grip.x + grip.width / 2);
+  const instruction = (await page.getByTestId('lc-instruction').boundingBox())!;
+  const years = (await page.getByTestId('lc-years').boundingBox())!;
+  expect(instruction.y + instruction.height).toBeLessThanOrEqual(box.y);
+  expect(years.y).toBeGreaterThanOrEqual(box.y + box.height);
+  await expect(page.getByTestId('lc-instruction')).toHaveText('Step through the years. Hold the lantern over the picture to see what stands there today.');
   await page.screenshot({ path: `${OUT}/lotcheck-result.png` });
 });
 
-test('the divider works by keyboard and by drag, and never moves the outline', async ({ page }) => {
+test('the years work by keyboard, and the outline never moves with them', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1500 });
   await page.goto(`/lot/${PERCY_LOT}`);
   const frame = page.getByTestId('lc-frame');
   await expect(frame).toHaveAttribute('data-ready', 'true');
-  const slider = page.getByTestId('lc-divider');
-  await expect(slider).toHaveAttribute('role', 'slider');
-  await expect(slider).toHaveAttribute('aria-label', 'Divider between the 1911 plan and today');
-  await expect(slider).toHaveAttribute('aria-valuenow', '50');
-  const outline = () => page.getByTestId('lc-outline-plan').getAttribute('d');
+  const years = page.getByRole('radiogroup', { name: 'Years' });
+  await expect(years.getByRole('radio')).toHaveCount(4);
+  const outline = () => page.getByTestId('lc-outline').getAttribute('d');
   const before = await outline();
-
-  await slider.focus();
+  await years.getByRole('radio').first().focus();
   await page.keyboard.press('ArrowRight');
-  await expect(slider).toHaveAttribute('aria-valuenow', '55');
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  await expect(slider).toHaveAttribute('aria-valuenow', '45');
-  await page.keyboard.press('Home');
-  await expect(slider).toHaveAttribute('aria-valuenow', '0');
-  await page.keyboard.press('ArrowLeft');
-  await expect(slider).toHaveAttribute('aria-valuenow', '0');
-  await page.keyboard.press('End');
-  await expect(slider).toHaveAttribute('aria-valuenow', '100');
-  await page.keyboard.press('ArrowRight');
-  await expect(slider).toHaveAttribute('aria-valuenow', '100');
-
-  const box = (await frame.boundingBox())!;
-  const mid = box.y + box.height / 2;
-  // Back to the middle by keyboard, then drag the divider's grip to a quarter of the frame.
-  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft');
-  await expect(slider).toHaveAttribute('aria-valuenow', '50');
-  const grip = (await slider.boundingBox())!;
-  await page.mouse.move(grip.x + grip.width / 2, mid);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.25, mid, { steps: 6 });
-  await page.mouse.up();
-  const dragged = Number(await slider.getAttribute('aria-valuenow'));
-  expect(dragged).toBeGreaterThan(20);
-  expect(dragged).toBeLessThan(30);
+  await expect(frame).toHaveAttribute('data-year', 'fip_v3_1935_229');
+  await expect(page.getByTestId('lc-announce')).toHaveText('Now showing the 1931-35 plan');
   expect(await outline()).toBe(before);
-  expect(await page.getByTestId('lc-outline-today').getAttribute('d')).toBe(before);
-  await page.screenshot({ path: `${OUT}/lotcheck-result-dragged.png` });
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(frame).toHaveAttribute('data-year', 'today');
+  expect(await outline()).toBe(before);
+  await page.screenshot({ path: `${OUT}/lotcheck-result-today.png` });
 });
 
-test('desktop: the provenance strip sits directly under the compare view, in its column', async ({ page }) => {
-  // The record sheet now opens with its inscription, so a window that holds the whole left column is taller than before (1100 px).
+test('desktop: the three steps read top to bottom, the proof lies under the sheet and the button beside it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1400 });
   await page.goto(`/lot/${PERCY_LOT}`);
   await expect(page.getByTestId('lc-frame')).toHaveAttribute('data-ready', 'true');
-  const frame = (await page.getByTestId('lc-frame').boundingBox())!;
+  await expect(page.getByTestId('lc-step-1')).toHaveText('1 What stood here');
+  await expect(page.getByTestId('lc-step-2')).toHaveText('2 Then and now');
+  await expect(page.getByTestId('lc-step-3')).toHaveText('3 The proof');
+  const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
+  const order = [await y('lc-step-1'), await y('lc-step-2'), await y('lc-step-3')];
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  const record = (await page.getByTestId('lc-record').boundingBox())!;
+  const proof = (await page.getByTestId('lc-proof').boundingBox())!;
   const strip = (await page.getByTestId('lc-provenance').boundingBox())!;
-  const side = (await page.getByRole('heading', { name: 'What the plans show' }).boundingBox())!;
-  expect(strip.y).toBeGreaterThanOrEqual(frame.y + frame.height);
-  expect(strip.y - (frame.y + frame.height)).toBeLessThan(120);
-  expect(strip.x + strip.width).toBeLessThanOrEqual(side.x);
-  // It is on the first screen of a 1400 px tall window, beside the first rows.
-  expect(strip.y + strip.height).toBeLessThan(1400);
+  const button = (await page.getByTestId('lc-download').boundingBox())!;
+  expect(proof.y).toBeGreaterThanOrEqual(record.y + record.height);
+  // The provenance strip is part of step 3, under the lettering rows.
+  expect(strip.y).toBeGreaterThanOrEqual(proof.y);
+  expect(strip.y + strip.height).toBeLessThanOrEqual(proof.y + proof.height + 1);
+  // The one-page record button is beside the sheet, in view with it.
+  expect(button.x).toBeGreaterThanOrEqual(record.x + record.width);
+  expect(button.y).toBeLessThan(record.y + 400);
   await expect(page.getByTestId('lc-provenance')).toContainText('Positioned within about');
   await expect(page.getByTestId('lc-provenance')).toContainText('Digitized and georeferenced');
+  // A use the Industrial list matched says why, in words.
+  await expect(page.getByTestId('lc-use').filter({ hasText: 'Coal & Wood Yard, J. W. Corson & Co.' })).toContainText('The word "coal" is on our industrial list.');
 });
 
 test('"What this does not tell you" is three lines, the last with the Ontario Dig Authority link', async ({ page }) => {
@@ -234,7 +220,7 @@ test('"What this does not tell you" is three lines, the last with the Ontario Di
   await expect(section.getByRole('link', { name: 'Ontario Dig Authority' })).toHaveAttribute('href', 'https://ontariodigauthority.ca/');
 });
 
-test('phone: the one-page record button comes right after the compare view, before the rows', async ({ browser }) => {
+test('phone: the one-page record button comes after the picture and its years, before the proof', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 1, hasTouch: true });
   const page = await context.newPage();
   await page.goto(`/lot/${PERCY_LOT}`);
@@ -242,31 +228,12 @@ test('phone: the one-page record button comes right after the compare view, befo
   const top = async (selector: string) => (await page.locator(selector).first().boundingBox())!.y;
   const frame = (await page.getByTestId('lc-frame').boundingBox())!;
   const button = (await page.getByTestId('lc-download').boundingBox())!;
-  const order = [await top('.lc-tag'), await top('[data-testid="lc-sentence"]'), frame.y, button.y, await top('.lc-plans'), await top('.lc-cannot')];
-  expect(order, 'title, tag, sentence, compare, button, rows, limits').toEqual([...order].sort((a, b) => a - b));
-  // The button is at most one screen below the frame, and no crop stands between them.
-  expect(button.y - (frame.y + frame.height)).toBeLessThan(200);
+  const order = [await top('.lc-tag'), await top('[data-testid="lc-sentence"]'), frame.y, button.y, await top('.lc-proof'), await top('.lc-cannot')];
+  expect(order, 'title, tag, sentence, picture, button, proof, limits').toEqual([...order].sort((a, b) => a - b));
+  // The frame takes the width of the sheet, and no lettering crop stands between the picture and the button.
+  expect(frame.width).toBeGreaterThanOrEqual(330);
+  await expect(page.locator('.lc-record .lc-crop')).toHaveCount(0);
   await context.close();
-});
-
-test('the plan switch changes the tile and the label, and is announced', async ({ page }) => {
-  await page.goto(`/lot/${PERCY_LOT}`);
-  const frame = page.getByTestId('lc-frame');
-  await expect(frame).toHaveAttribute('data-plan', 'fip_v3_1911_229');
-  await expect(frame).toHaveAttribute('data-ready', 'true');
-  const outline = await page.getByTestId('lc-outline-plan').getAttribute('d');
-  const buttons = page.getByRole('radiogroup', { name: 'Then' }).getByRole('radio');
-  await expect(buttons).toHaveCount(4);
-  await expect(page.getByRole('radiogroup', { name: 'Then' }).locator('label')).toHaveText(['1911 plan', '1931-35 plan', '1939 photo', 'Imagined, about 1911']);
-  await buttons.nth(1).check();
-  await expect(frame).toHaveAttribute('data-plan', 'fip_v3_1935_229');
-  await expect(buttons.nth(1)).toBeChecked();
-  await expect(buttons.nth(0)).not.toBeChecked();
-  await expect(page.getByTestId('lc-announce')).toHaveText('Now showing the 1931-35 plan');
-  await expect(page.getByTestId('lc-divider')).toHaveAttribute('aria-label', 'Divider between the 1931-35 plan and today');
-  // The lot is outlined in the same place on the other plan: the two tiles share one frame by construction here.
-  expect(await page.getByTestId('lc-outline-plan').getAttribute('d')).not.toBe('');
-  expect(outline).toBeTruthy();
 });
 
 test('the one-page record opens the Report for the lot', async ({ page }) => {
@@ -304,7 +271,7 @@ for (const width of [390, 320]) {
       });
       expect(overflow, `${path} at ${width}`).toEqual({ scroller: 0, doc: 0 });
       const small = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('.site-header a, .lotcheck-scroll button, .lotcheck-scroll input, .lotcheck-scroll [role="slider"], .lc-button, .lc-radio span, .lc-try a')]
+        [...document.querySelectorAll<HTMLElement>('.site-header a, .lotcheck-scroll button, .lotcheck-scroll input, .lc-button, .lc-stop, .lc-try a')]
           .map((el) => ({ what: el.getAttribute('data-testid') ?? (el.textContent ?? '').slice(0, 30), h: el.getBoundingClientRect().height, w: el.getBoundingClientRect().width }))
           .filter((b) => b.h > 0 && (b.h < 44 || b.w < 44)),
       );
@@ -358,8 +325,8 @@ test('page weight: what each page transfers before the visitor acts', async ({ b
   // The tile is requested after the text is on screen (requirement 1.4).
   expect(tileAt as number).toBeGreaterThan(tag as number);
   // Session 055: the photographs arrive after the text and the plan tile. What the Result has transferred before the
-  // first picture is requested, the pictures themselves, and everything once today's photograph is on screen.
-  await expect(result.page.getByTestId('lc-frame')).toHaveAttribute('data-now', 'photo');
+  // first picture is requested, the pictures themselves, and everything once today's photograph (the lens's layer) is in.
+  await result.page.waitForFunction(() => (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).some((e) => /today-2025\.jpg$/.test(e.name)));
   await result.page.waitForLoadState('networkidle');
   sizes['result_bytes_before_photos'] = result.record.bytesBeforePhotos();
   sizes['result_pictures'] = result.record.pictures();

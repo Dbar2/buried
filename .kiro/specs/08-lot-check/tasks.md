@@ -55,10 +55,10 @@ One builder session, in order. **(demo)** marks what the demo video needs. Recor
 ## Session 057: the years, the lantern lens and the watchman
 
 - [x] 24. Write it down: requirements 13 and 14, steering product and design, design notes, P14 to P18. (0)
-- [ ] 25. One picture, a row of years: `photos.ts` `yearStops`, `CompareView.tsx`, layout, tests. (13.1 to 13.4, P14)
-- [ ] 26. The lantern lens: `lens.ts`, `CompareView.tsx`, tests. (13.5 to 13.9, P15)
-- [ ] 27. "As it may have looked" under the years. (13.10)
-- [ ] 28. Plain section headings, the proof wording. (13.11, 3.4)
-- [ ] 29. The watchman: `copy.ts`, `watchman.ts`, `Watchman.tsx`, the ledger message, the unknown route. (14, P16 to P18)
-- [ ] 30. Small fixes: the phone suggestion list, the press flare, the Sources page. (15)
-- [ ] 31. Browser tests, final runs, notes.
+- [x] 25. One picture, a row of years: `photos.ts` `yearStops`, `CompareView.tsx`, layout, tests. (13.1 to 13.4, P14)
+- [x] 26. The lantern lens: `lens.ts`, `CompareView.tsx`, tests. (13.5 to 13.9, P15)
+- [x] 27. "As it may have looked" under the years. (13.10)
+- [x] 28. Plain section headings, the proof wording. (13.11, 3.4)
+- [x] 29. The watchman: `copy.ts`, `watchman.ts`, `WatchmanFigure.tsx`, the ledger message, the unknown route. (14, P16 to P18)
+- [x] 30. Small fixes: the phone suggestion list (under the button on a phone), the press flare, the Sources page. (15)
+- [x] 31. Browser tests, final runs, notes.

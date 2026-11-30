@@ -329,10 +329,11 @@ export type FrameShown = { kind: 'plan'; years: string } | { kind: 'photo'; year
  * The one line under the frame (requirement 11.3, 13.7): what is on screen, in plain words. "The 1911 plan, as
  * digitized." "1939 aerial photograph, City of Toronto, placed approximately." "2025 aerial photograph, City of
  * Toronto." "Today's building outlines and lot lines, City of Toronto." With `underneath` ("Show today underneath"
- * is on) it begins "Showing today underneath." Built with the sentence builder so the years are in its pack.
+ * or, from Today, "Show the plan underneath" is on) it begins "Showing today underneath." or "Showing the plan
+ * underneath." Built with the sentence builder so the years are in its pack.
  */
-export function frameCaption(shown: FrameShown, underneath = false): Sentence {
-  const lead: Slot = underneath ? words('Showing today underneath. ') : words('');
+export function frameCaption(shown: FrameShown, underneath: false | 'today' | 'plan' = false): Sentence {
+  const lead: Slot = underneath === 'today' ? words('Showing today underneath. ') : underneath === 'plan' ? words('Showing the plan underneath. ') : words('');
   if (shown.kind === 'plan') return sentence`${lead}The ${textSlot(shown.years)} plan, as digitized.`;
   if (shown.kind === 'photo') {
     return shown.approximate

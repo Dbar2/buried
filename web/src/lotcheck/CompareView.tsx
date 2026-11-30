@@ -212,7 +212,8 @@ export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan,
     const next = !underneath;
     setUnderneath(next);
     setLensVisible(false);
-    setAnnouncement(next && lensLayer ? frameCaption(shownFor(lensLayer), true).text : stop.announce);
+    // The words do not wait for a picture: "Showing today underneath." or "Showing the plan underneath."
+    setAnnouncement(next && lensLayer ? (lensLayer.kind === 'today' ? copy.YEARS.underneathToday : copy.YEARS.underneathPlan) : stop.announce);
   };
 
   /** What a layer shows, for the caption and the label. */
@@ -226,7 +227,7 @@ export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan,
   }
 
   const shown = shownFor(frameLayer);
-  const caption = frameCaption(shown, underneath).text;
+  const caption = frameCaption(shown, underneath ? (frameLayer.kind === 'today' ? 'today' : 'plan') : false).text;
   const frameReady = isLoaded(frameSrc);
   const framePhoto = frameLayer.kind === 'photo' || (frameLayer.kind === 'today' && todayPhoto !== null && loaded.has(todayPhoto.src));
   const framePlanIndex = frameLayer.kind === 'plan' ? plans.findIndex((p) => p.sourceId === frameLayer.sourceId) : -1;

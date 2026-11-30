@@ -1058,7 +1058,25 @@
     flex-direction: column;
   }
 
-  /* The list pushes the "Dig" button down instead of lying over it (requirement 15.1). */
+  /* The field, then "Dig", then the list and the messages: the list opens under the button, never over it (requirement 15.1). */
+  .lc-combo {
+    display: contents;
+  }
+
+  .lc-form .lc-field {
+    order: 1;
+  }
+
+  .lc-form .lc-button {
+    order: 2;
+  }
+
+  .lc-suggest,
+  .lc-ledger,
+  .lc-status {
+    order: 3;
+  }
+
   .lc-suggest {
     margin-top: 2px;
     position: static;

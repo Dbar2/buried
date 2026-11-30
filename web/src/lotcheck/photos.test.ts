@@ -330,19 +330,20 @@ describe('the caption under the frame (P12)', () => {
     expect(frameCaption(shown[2] as FrameShown).text).toBe('1939 aerial photograph, City of Toronto, placed approximately.');
     expect(frameCaption(shown[3] as FrameShown).text).toBe('2025 aerial photograph, City of Toronto.');
     expect(frameCaption(shown[4] as FrameShown).text).toBe("Today's building outlines and lot lines, City of Toronto.");
-    expect(frameCaption(shown[3] as FrameShown, true).text).toBe('Showing today underneath. 2025 aerial photograph, City of Toronto.');
+    expect(frameCaption(shown[3] as FrameShown, 'today').text).toBe('Showing today underneath. 2025 aerial photograph, City of Toronto.');
+    expect(frameCaption(shown[0] as FrameShown, 'plan').text).toBe('Showing the plan underneath. The 1911 plan, as digitized.');
     expect(imaginedLine('the 1911 plan').text).toBe('Imagined from the 1911 plan. Not a photograph.');
   });
 
   it('never says imagined, passes the sentence check and has no banned word; only the 1939 photograph says it is approximate', () => {
     for (const s of shown) {
-      for (const underneath of [false, true]) {
+      for (const underneath of [false, 'today', 'plan'] as const) {
         const c = frameCaption(s, underneath);
         expect(findBannedWords(c.text), c.text).toEqual([]);
         expect(checkSentence(c.text, c.pack).ok, c.text).toBe(true);
         expect(c.text).not.toMatch(/imagined|not a photograph/i);
         expect(c.text.includes('placed approximately')).toBe(s.kind === 'photo' && s.approximate);
-        expect(c.text.startsWith('Showing today underneath.')).toBe(underneath);
+        expect(c.text.startsWith('Showing')).toBe(underneath !== false);
       }
     }
   });

@@ -22,6 +22,8 @@ export function watchmanLine(s: Situation): string | null {
       // Once the visitor has typed, he keeps quiet: the field has its own message.
       return s.typed ? null : s.idle ? WATCHMAN.landingIdle : WATCHMAN.landing;
     case 'result':
+      // A lot the plans do not cover yet is a "not dug yet" lot, whatever page shows it.
+      if (s.tag === 'not_covered') return WATCHMAN.notDug;
       if (s.lensUsed) return WATCHMAN.lensUsed;
       // "Found something" is said only where the plans letter a use on or next to the lot; a quiet lot gets the plain line.
       return s.tag === 'no_industrial' ? WATCHMAN.resultQuiet : WATCHMAN.result;

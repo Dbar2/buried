@@ -82,7 +82,6 @@ for (const size of SIZES) {
       await page.goto('/lot/5451729');
       await expect(page.getByTestId('lc-tag')).toBeVisible();
       await expect(page.getByTestId('lc-frame')).toHaveAttribute('data-ready', 'true');
-      await expect(page.getByTestId('lc-frame')).toHaveAttribute('data-sweep', 'done', { timeout: 8000 });
       await finite(page);
       await expect(page.getByTestId('lc-ins-lead')).toHaveText('HERE STOOD');
       await expect(page.getByTestId('lc-ins-name')).toHaveText('Coal & Wood Yard');
@@ -162,35 +161,13 @@ test.describe('reduced motion', () => {
 test.describe('the reveal', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('the divider sweeps once from the right edge to the middle, and the visitor can take it over', async ({ page }) => {
-    await page.goto('/lot/5451729');
-    const frame = page.getByTestId('lc-frame');
-    const slider = page.getByTestId('lc-divider');
-    await expect(frame).toHaveAttribute('data-sweep', 'pending');
-    await expect(slider).toHaveAttribute('aria-valuenow', '100');
-    await expect(frame).toHaveAttribute('data-sweep', 'done', { timeout: 8000 });
-    await expect(slider).toHaveAttribute('aria-valuenow', '50');
-  });
-
-  test('a keypress during the sweep takes over', async ({ page }) => {
+  test('the years row is in place at once: the first plan is chosen, with no sweep to wait for', async ({ page }) => {
     await page.goto('/lot/5451729');
     const frame = page.getByTestId('lc-frame');
     await expect(frame).toHaveAttribute('data-ready', 'true');
-    const slider = page.getByTestId('lc-divider');
-    await slider.focus();
-    await page.keyboard.press('Home');
-    await expect(frame).toHaveAttribute('data-sweep', 'done');
-    await expect(slider).toHaveAttribute('aria-valuenow', '0');
-    // Well past the moment the sweep would have ended: 100 frames.
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          let n = 0;
-          const frame = () => (++n >= 100 ? resolve() : requestAnimationFrame(frame));
-          frame();
-        }),
-    );
-    await expect(slider).toHaveAttribute('aria-valuenow', '0');
+    await expect(frame).toHaveAttribute('data-year', 'fip_v3_1911_229');
+    await expect(page.getByTestId('lc-years').getByRole('radio').first()).toBeChecked();
+    await expect(page.getByTestId('lc-divider')).toHaveCount(0);
   });
 
   test('the stamp comes after the sheet, and the rows arrive one after another', async ({ page }) => {
@@ -295,11 +272,10 @@ test.describe('the reveal', () => {
 test.describe('the reveal under reduced motion', () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
 
-  test('everything is in place at once: no animation on the sheet, the stamp or the rows, the divider in the middle', async ({ page }) => {
+  test('everything is in place at once: no animation on the sheet, the stamp or the rows, the first plan chosen', async ({ page }) => {
     await page.goto('/lot/5451729');
     await expect(page.getByTestId('lc-frame')).toHaveAttribute('data-ready', 'true');
-    await expect(page.getByTestId('lc-frame')).toHaveAttribute('data-sweep', 'done');
-    await expect(page.getByTestId('lc-divider')).toHaveAttribute('aria-valuenow', '50');
+    await expect(page.getByTestId('lc-years').getByRole('radio').first()).toBeChecked();
     const running = await page.evaluate(() => document.getAnimations().map((a) => (a as CSSAnimation).animationName));
     expect(running).toEqual([]);
     await expect(page.getByTestId('lc-tag')).toHaveText('Past industrial use recorded');

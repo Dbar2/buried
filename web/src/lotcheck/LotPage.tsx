@@ -117,7 +117,7 @@ function Row({ row, index, showCrop, todayPending }: { row: PlanRow | TodayRow; 
 type Prepared = { loaded: LoadedData; lots: Layer; buildings: Layer; addresses: Layer };
 type BodyData = Prepared & { pictures: Pictures };
 
-function Body({ check, data, afterPaint, onLensUsed }: { check: Extract<LotCheck, { kind: 'check' }>; data: BodyData; afterPaint: boolean; onLensUsed: () => void }) {
+function Body({ check, data, afterPaint, planReady, onLensUsed, onPlanReady }: { check: Extract<LotCheck, { kind: 'check' }>; data: BodyData; afterPaint: boolean; planReady: boolean; onLensUsed: () => void; onPlanReady: () => void }) {
   const phone = usePhone();
   const [copied, setCopied] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
@@ -127,9 +127,7 @@ function Body({ check, data, afterPaint, onLensUsed }: { check: Extract<LotCheck
   const lotLines = useMemo(() => polygonsOf(data.lots), [data.lots]);
   // Imagined views are offered only for a lettered use ON the lot (product.md "Pictures" rule 4), from the view model's rows.
   const imagined = useMemo(() => viewsOnLot(onLotFeatureIds(check.rows), data.pictures.views), [check, data.pictures.views]);
-  // The street picture is requested only after the plan tile has loaded (requirement 11.4).
-  const [planReady, setPlanReady] = useState(false);
-  const onPlanReady = useCallback(() => setPlanReady(true), []);
+  // The street picture is requested only after the plan tile has loaded (requirement 11.4): `planReady` comes from the page.
 
   // Where it stood: the outline of each lettered use on the lot, from the evidence, drawn faint on today's side.
   const stood = useMemo(() => {
@@ -312,9 +310,15 @@ export function LotPage() {
   const address = check?.kind === 'check' ? (check.title.text === 'This lot' ? null : check.title.text) : null;
   const [lensUsed, setLensUsed] = useState(false);
   const onLensUsed = useCallback(() => setLensUsed(true), []);
+  // The watchman's picture (52 KB) is fetched after the plan tile, like the other pictures (requirement 1.4): he arrives
+  // once the plan is in. Where there is no plan to wait for (a lot outside the coverage) he arrives with the page.
+  const [planReady, setPlanReady] = useState(false);
+  const onPlanReady = useCallback(() => setPlanReady(true), []);
   const said =
     check?.kind === 'check'
-      ? watchmanLine({ page: 'result', tag: check.verdict.tag, lensUsed })
+      ? planReady || check.compare.planSourceIds.length === 0
+        ? watchmanLine({ page: 'result', tag: check.verdict.tag, lensUsed })
+        : null
       : check?.kind === 'not_covered' || (lotId === null && prepared !== null)
         ? watchmanLine({ page: 'not_dug' })
         : null;
@@ -342,7 +346,7 @@ export function LotPage() {
         </p>
       ) : null}
       {check?.kind === 'check' && prepared ? (
-        <Body check={check} data={{ ...prepared, buildings: buildingsLayer, pictures }} afterPaint={afterPaint} onLensUsed={onLensUsed} />
+        <Body check={check} data={{ ...prepared, buildings: buildingsLayer, pictures }} afterPaint={afterPaint} planReady={planReady} onLensUsed={onLensUsed} onPlanReady={onPlanReady} />
       ) : null}
       <Watchman line={said} />
     </main>

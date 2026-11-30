@@ -923,6 +923,11 @@
   padding-top: var(--space-3);
 }
 
+/* "As it may have looked" lies on the paper: its heading is paper ink, not the soot page's parchment. */
+.lc-record .lc-section-heading {
+  color: var(--ink-soft);
+}
+
 /* Step 3 lies on the dark page under the record sheet. */
 .lc-proof {
   border-top: 1px solid var(--rule);
@@ -1630,6 +1635,11 @@
   .lc-inscription {
     margin-top: 64px;
     padding: 16px 12px 14px;
+  }
+
+  /* The stamp lies across the top of the sheet on a phone; the first step's label starts under it. */
+  .lc-record .lc-step-stood .lc-step-label {
+    padding-top: 52px;
   }
 
   .lc-ins-name {

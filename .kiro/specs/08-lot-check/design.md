@@ -154,7 +154,7 @@ circle whose inner SVG is the frame's own size, moved against the circle so the 
 is moved by `transform` from a `requestAnimationFrame` loop that eases toward the pointer. `touch-action:
 pan-y` on the frame leaves vertical scrolling to the browser. `LotPage` lays out three steps: step 1 and
 step 2 on the record sheet (the street picture under the years), step 3 below it, the actions and "What
-this does not tell you" beside it (after step 2 on a phone). `Watchman.tsx` draws him on the pages that
+this does not tell you" beside it (after step 2 on a phone). `WatchmanFigure.tsx` (not `Watchman.tsx`: that name differs from `watchman.ts` only in case) draws him on the pages that
 ask for him, with the slip lifted by `liftAbove` against the page's focusable controls.
 
 Properties added:

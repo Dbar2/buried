@@ -171,6 +171,10 @@ invent commands; when one is added, record it here.
     which writes `e2e/output/photos-*.png` (each Then and Now pair, the postcard and its larger dialog, the dig's thumbnail, the Sources page, a phone
     pass) and checks that no photograph is requested before the plan tile or on the Landing. The pictures and their two indexes are committed under
     `web/public/lotcheck/aerial/` and `imagined/`; they are made outside the builder's sessions and are not regenerated.
+    Session 057 (the years, the lantern lens and the watchman): the same config also runs `e2e/years.spec.ts` (`npx playwright test -c playwright.lotcheck.config.ts years`),
+    which writes `e2e/output/years-*.png` (the lens over a plan and over Today, on desktop and by touch; the watchman on the Landing, the Result and the unknown-route
+    page; the ledger message; the phone suggestion list). `photos.spec.ts` now covers the row of years. It waits 12 s once, for the watchman's idle line. Any path
+    nothing serves, with no query, is the watchman's page (`routeFor` gives `notfound`).
   - Block page, the first visit (spec 06, sessions 042 to 045), from `web/` after `npm run build`:
     `npx playwright test -c playwright.blockflat.config.ts` (no WebGL; port 4175; no Unity build
     needed) and `npx playwright test -c playwright.block.config.ts` (the `@unity` specs, against

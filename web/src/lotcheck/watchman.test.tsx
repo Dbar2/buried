@@ -24,6 +24,7 @@ describe('which line the watchman says', () => {
   it('says the Result lines: on arrival, then "That\'s today, showing through." once the lens has been used', () => {
     expect(watchmanLine({ page: 'result', tag: 'past_industrial', lensUsed: false })).toBe(WATCHMAN.result);
     expect(watchmanLine({ page: 'result', tag: 'past_industrial', lensUsed: true })).toBe(WATCHMAN.lensUsed);
+    expect(watchmanLine({ page: 'result', tag: 'industrial_next', lensUsed: false })).toBe(WATCHMAN.result);
   });
 
   it('does not say "Found something" over a lot where the plans letter nothing', () => {
@@ -35,6 +36,11 @@ describe('which line the watchman says', () => {
     expect(watchmanLine({ page: 'not_dug' })).toBe(WATCHMAN.notDug);
     expect(watchmanLine({ page: 'not_found' })).toBe(WATCHMAN.notFound);
     expect(watchmanLine({ page: 'quiet' })).toBeNull();
+  });
+
+  it('says "not dug yet" over a lot whose check says "Not covered yet", the lens used or not', () => {
+    expect(watchmanLine({ page: 'result', tag: 'not_covered', lensUsed: false })).toBe(WATCHMAN.notDug);
+    expect(watchmanLine({ page: 'result', tag: 'not_covered', lensUsed: true })).toBe(WATCHMAN.notDug);
   });
 
   // P17: whatever the situation, the line is one of the fixed lines: no finding, no number, no banned word.
