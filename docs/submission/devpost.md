@@ -140,7 +140,7 @@ Settings: visibility Public, "No, it's not made for kids", category Science & Te
 
 **Category**
 
-Resurrection (recommended). The dead technology is the fire-insurance atlas, brought back as something you can ask a question of. Costume Contest is the alternative if the night dig is the stronger claim.
+Resurrection. The dead technology is the fire-insurance atlas, brought back as something you can ask a question of.
 
 **Public GitHub repo URL**
 
