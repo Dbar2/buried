@@ -19,9 +19,10 @@ export function lotLink(lotId: string): string {
  *  - `explorer`: `/explorer`, and `/` with any query (the Studio's and the tests' `/?era=...&debug=1`
  *    links open the Explorer, as they always have).
  *  - `report`, `studio`, `sources`: as before.
- *  - `/walk` is not routed (parked on Nov 25): it falls through to the landing.
+ *  - `notfound` (session 057): a path nothing serves, with no query (`/walk` is parked and is one of them). The
+ *    watchman's page. With a query such a path is still the Explorer, as before.
  */
-export type Route = 'landing' | 'lot' | 'how' | 'block' | 'report' | 'studio' | 'sources' | 'explorer';
+export type Route = 'landing' | 'lot' | 'how' | 'block' | 'report' | 'studio' | 'sources' | 'explorer' | 'notfound';
 
 /** `/find/<slug>`: one path segment after `find`, no more. */
 const FIND_PATH = /^\/find\/[^/]+$/;
@@ -63,5 +64,7 @@ export function routeFor(pathname: string, search: string): Route {
   if (path === '/sources') return 'sources';
   if (path === '/explorer') return 'explorer';
   if (FIND_PATH.test(path)) return 'block';
-  return search.replace(/^\?/, '') === '' ? 'landing' : 'explorer';
+  if (path === '/') return search.replace(/^\?/, '') === '' ? 'landing' : 'explorer';
+  // A path nothing serves: the watchman's page (requirement 14.7). With a query it stays the Explorer, as the Studio's links use.
+  return search.replace(/^\?/, '') === '' ? 'notfound' : 'explorer';
 }

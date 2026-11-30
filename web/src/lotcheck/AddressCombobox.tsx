@@ -4,6 +4,9 @@ import * as copy from './copy';
 import { defaultSuggestions, suggest } from './suggest';
 import type { AddressBook, Suggestion } from './suggest';
 
+/** How long a press flares the lantern (design.md "Motion"). */
+export const FLARE_MS = 150;
+
 export type AddressComboboxProps = {
   /** Null while the address points are loading. */
   book: AddressBook | null;
@@ -25,10 +28,19 @@ export const AddressCombobox = forwardRef<HTMLInputElement, AddressComboboxProps
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  // Submitted with text that matches no address (requirement 14.6): the watchman's ledger message.
+  const [unknown, setUnknown] = useState(false);
+  // A press on "Dig" flares the lantern for 150 ms (requirement 15.2).
+  const [flaring, setFlaring] = useState(false);
+  const flare = () => {
+    setFlaring(true);
+    window.setTimeout(() => setFlaring(false), FLARE_MS);
+  };
   const box = useRef<HTMLDivElement>(null);
   const uid = useId();
   const listId = `${uid}-list`;
   const headId = `${uid}-head`;
+  const ledgerId = `${uid}-ledger`;
 
   const matches = useMemo(() => (book ? suggest(book, query) : []), [book, query]);
   const defaults = useMemo(() => (book ? defaultSuggestions(book) : []), [book]);
@@ -71,7 +83,22 @@ export const AddressCombobox = forwardRef<HTMLInputElement, AddressComboboxProps
     if (!book) return;
     const first = typed ? matches[0] : undefined;
     if (first) choose(first);
-    else setOpen(true);
+    else if (typed) {
+      // Text that matches no address: the ledger message, and the list steps aside so it does not cover the button.
+      setUnknown(true);
+      setOpen(false);
+      setActive(-1);
+    } else setOpen(true);
+  };
+
+  /** "2A Percy St" in the ledger message fills the field. */
+  const fill = () => {
+    setQuery(copy.WATCHMAN_EXAMPLE);
+    setUnknown(false);
+    setOpen(false);
+    setActive(-1);
+    onEdit();
+    box.current?.querySelector('input')?.focus();
   };
 
   return (
@@ -99,6 +126,7 @@ export const AddressCombobox = forwardRef<HTMLInputElement, AddressComboboxProps
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={shown && active >= 0 ? optionId(active) : undefined}
+          aria-describedby={unknown ? ledgerId : undefined}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
@@ -110,6 +138,7 @@ export const AddressCombobox = forwardRef<HTMLInputElement, AddressComboboxProps
             setQuery(e.target.value);
             setOpen(true);
             setActive(-1);
+            setUnknown(false);
             onEdit();
           }}
           onKeyDown={onKey}
@@ -151,13 +180,28 @@ export const AddressCombobox = forwardRef<HTMLInputElement, AddressComboboxProps
         ) : (
           <ul id={listId} role="listbox" aria-label={copy.SUGGEST.listLabel} hidden />
         )}
+        {unknown ? (
+          <p id={ledgerId} role="status" className="lc-status lc-status-night lc-ledger" data-testid="lc-ledger">
+            {copy.LEDGER_LEAD}
+            <button type="button" className="lc-ledger-fill" onClick={fill} data-testid="lc-ledger-fill">
+              {copy.WATCHMAN_EXAMPLE}
+            </button>
+            .
+          </p>
+        ) : null}
         {message ? (
           <p role="status" className="lc-status lc-status-night" data-testid="lc-message">
             {message}
           </p>
         ) : null}
       </div>
-      <button type="submit" className="lc-button lc-dig-button" data-testid="lc-check">
+      <button
+        type="submit"
+        className={flaring ? 'lc-button lc-dig-button lc-flaring' : 'lc-button lc-dig-button'}
+        onPointerDown={flare}
+        onClick={flare}
+        data-testid="lc-check"
+      >
         <span className="lc-dig-label">{copy.LANDING.button}</span>
       </button>
     </form>

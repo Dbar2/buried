@@ -60,7 +60,7 @@ describe('the Sources page on the committed data', async () => {
 
   it('says the night illustrations were made with an image model and are decoration, not evidence', () => {
     expect(html).toContain('<h2 id="sources-illustrations">Illustrations</h2>');
-    expect(html).toContain('The lantern, the earth cross-section, the paper, the skyline and the spade are illustrations made with an image model. They are decoration, not evidence.');
+    expect(html).toContain('The lantern, the earth cross-section, the paper, the skyline, the spade and the watchman are illustrations made with an image model. They are decoration, not evidence.');
   });
 
   it('lists the aerial photographs with their licence, credit and the City\'s caveat for 1939, and the imagined views as not evidence (session 055)', () => {

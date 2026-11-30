@@ -18,6 +18,9 @@ import { addressBook, defaultSuggestions, randomRecorded } from './suggest';
 import type { Suggestion } from './suggest';
 import { preloadImage, useIdle } from './useIdle';
 import { useLotData } from './useLotData';
+import { FLARE_MS } from './AddressCombobox';
+import { Watchman } from './WatchmanFigure';
+import { idleDue, IDLE_MS, watchmanLine } from './watchman';
 import '../styles/lotcheck.css';
 import '../styles/night.css';
 
@@ -50,6 +53,15 @@ export function LandingPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [dig, setDig] = useState<string | null>(null);
   const [hover, setHover] = useState<{ lotId: string; x: number; y: number } | null>(null);
+  // The watchman: quiet once the visitor types; a different line after 12 s of nothing typed (requirement 14.3).
+  const [typed, setTyped] = useState(false);
+  const [idleWatch, setIdleWatch] = useState(false);
+  const [flaringLot, setFlaringLot] = useState<string | null>(null);
+  useEffect(() => {
+    if (typed) return;
+    const timer = window.setTimeout(() => setIdleWatch(idleDue(IDLE_MS, false)), IDLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [typed]);
   const field = useRef<HTMLInputElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -172,7 +184,16 @@ export function LandingPage() {
         <p className="lc-kicker">{copy.LANDING.kicker}</p>
         <h1 className="lc-headline">{copy.LANDING.headline}</h1>
         <p className="lc-lede">{copy.LANDING.line}</p>
-        <AddressCombobox ref={field} book={book} onChoose={open} message={message} onEdit={() => setMessage(null)} />
+        <AddressCombobox
+          ref={field}
+          book={book}
+          onChoose={open}
+          message={message}
+          onEdit={() => {
+            setMessage(null);
+            setTyped(true);
+          }}
+        />
         <button type="button" className="lc-linkbutton lc-random" onClick={random} data-testid="lc-random" hidden={!book || defaultSuggestions(book, 1).length === 0}>
           {copy.LANDING.random}
         </button>
@@ -209,8 +230,11 @@ export function LandingPage() {
                       data-testid="lc-lot"
                       data-lot={lot.lotId}
                       data-active={hover?.lotId === lot.lotId}
+                      data-flare={flaringLot === lot.lotId}
                       onClick={(e) => {
                         e.preventDefault();
+                        setFlaringLot(lot.lotId);
+                        window.setTimeout(() => setFlaringLot(null), FLARE_MS);
                         open({ id: lot.lotId, text: lot.address, point: [0, 0], recorded: true, lotId: lot.lotId });
                       }}
                       onPointerEnter={() => show(lot)}
@@ -219,6 +243,7 @@ export function LandingPage() {
                       onBlur={() => setHover(null)}
                     >
                       <path d={lot.d} className="lc-lot-fill" fillRule="evenodd" />
+                      <path d={lot.d} className="lc-lot-flare" fillRule="evenodd" />
                       <path d={lot.d} className="lc-lot-casing" fillRule="evenodd" />
                       <path d={lot.d} className="lc-lot-line" fillRule="evenodd" />
                     </a>
@@ -257,6 +282,8 @@ export function LandingPage() {
       </p>
     </main>
       {dig !== null && data ? <DigOverlay build={buildDig} onFinish={finishDig} art={ART} /> : null}
+      {/* He is not shown during the dig. */}
+      {dig === null ? <Watchman line={watchmanLine({ page: 'landing', typed, idle: idleWatch })} /> : null}
     </>
   );
 }

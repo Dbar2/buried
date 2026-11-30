@@ -5,8 +5,8 @@ import { routeFor } from '../place/placeLink';
 import { NO_WEBGL_SENTENCE, NoWebGl, WALK_KICKER, WALK_LINE, WALK_TITLE, WalkIntro } from './WalkPage';
 
 describe('the /walk route', () => {
-  it('is no longer routed (session 050 parked it): /walk opens the landing', () => {
-    expect(routeFor('/walk', '')).toBe('landing');
+  it('does not route /walk (session 050 parked it): with no query it is the unknown-route page, with one the Explorer', () => {
+    expect(routeFor('/walk', '')).toBe('notfound');
     expect(routeFor('/walk/', '?debug=1')).toBe('explorer');
     expect(routeFor('/', '')).toBe('landing');
   });

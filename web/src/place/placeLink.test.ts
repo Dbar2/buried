@@ -17,8 +17,8 @@ describe('routeFor', () => {
     expect(routeFor('/place', '?lot=x')).toBe('lot');
     expect(routeFor('/place', '?lot=x&era=1911')).toBe('lot');
     expect(routeFor('/place/', '?lot=x')).toBe('lot');
-    expect(routeFor('/lot', '')).toBe('landing');
-    expect(routeFor('/lot/a/b', '')).toBe('landing');
+    expect(routeFor('/lot', '')).toBe('notfound');
+    expect(routeFor('/lot/a/b', '')).toBe('notfound');
   });
 
   it('opens the How page at /how', () => {
@@ -50,14 +50,21 @@ describe('routeFor', () => {
     expect(routeFor('/sources', '')).toBe('sources');
   });
 
-  it('does not route /walk', () => {
-    expect(routeFor('/walk', '')).toBe('landing');
+  it('does not route /walk: the watchman\'s page with no query, the Explorer with one', () => {
+    expect(routeFor('/walk', '')).toBe('notfound');
     expect(routeFor('/walk', '?debug=1')).toBe('explorer');
   });
 
+  it('gives the watchman\'s page to any path nothing serves, and keeps / for the landing', () => {
+    expect(routeFor('/nothing/here', '')).toBe('notfound');
+    expect(routeFor('/index.html', '')).toBe('notfound');
+    expect(routeFor('/nothing', '?x=1')).toBe('explorer');
+    expect(routeFor('/', '')).toBe('landing');
+  });
+
   it('does not take /find on its own, or a deeper path, for a find', () => {
-    expect(routeFor('/find', '')).toBe('landing');
-    expect(routeFor('/find/a/b', '')).toBe('landing');
+    expect(routeFor('/find', '')).toBe('notfound');
+    expect(routeFor('/find/a/b', '')).toBe('notfound');
     expect(routeFor('/find', '?era=1911')).toBe('explorer');
   });
 });

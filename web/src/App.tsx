@@ -11,6 +11,7 @@ const Explorer = lazy(() => import('./explorer/Explorer').then((m) => ({ default
 const LandingPage = lazy(() => import('./lotcheck/LandingPage').then((m) => ({ default: m.LandingPage })));
 const LotPage = lazy(() => import('./lotcheck/LotPage').then((m) => ({ default: m.LotPage })));
 const HowPage = lazy(() => import('./lotcheck/HowPage').then((m) => ({ default: m.HowPage })));
+const NotFoundPage = lazy(() => import('./lotcheck/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 // The Block page placeholder does not load the Explorer, the bridge or Unity.
 const BlockPage = lazy(() => import('./block/BlockPage').then((m) => ({ default: m.BlockPage })));
 // The Sources page does not need the Explorer, the bridge or Unity.
@@ -61,6 +62,17 @@ export function App() {
           <div className="page-scroll lotcheck-scroll">
             <Suspense fallback={<Loading text="Loading." />}>
               <HowPage />
+            </Suspense>
+          </div>
+        </div>
+      );
+    case 'notfound':
+      return (
+        <div className="page lotcheck-page">
+          <Header current="landing" />
+          <div className="page-scroll lotcheck-scroll">
+            <Suspense fallback={<Loading text="Loading." />}>
+              <NotFoundPage />
             </Suspense>
           </div>
         </div>

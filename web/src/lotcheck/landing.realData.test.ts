@@ -1,6 +1,8 @@
 /** The Landing's fact and examples on the committed data (session 051, task 3: report the count and the addresses). */
 import { describe, expect, it } from 'vitest';
+import { WATCHMAN_EXAMPLE } from './copy';
 import { industrialLots, landingFact, pickExamples } from './landing';
+import { addressBook, suggest } from './suggest';
 import { checkLot, realWorld } from './testing/realWorld';
 
 describe('the Landing on the committed data', () => {
@@ -29,5 +31,18 @@ describe('the Landing on the committed data', () => {
     const examples = pickExamples(tagged);
     console.info('landing examples', JSON.stringify(examples), 'tagged lots', tagged.length);
     expect(examples).toHaveLength(3);
+  });
+
+  // P18: the address the watchman suggests is a real address in the book, and typing it finds it.
+  it('P18: the watchman\'s example address is in the address book, with something recorded on its lot', async () => {
+    const w = await realWorld();
+    const tagged = industrialLots(w.data.evidence, w.lots, w.addresses, w.data.registry);
+    const book = addressBook(w.addresses, tagged);
+    expect(book.entries.some((e) => e.text === WATCHMAN_EXAMPLE), WATCHMAN_EXAMPLE).toBe(true);
+    const found = suggest(book, WATCHMAN_EXAMPLE);
+    expect(found[0]?.text).toBe(WATCHMAN_EXAMPLE);
+    expect(found[0]?.recorded).toBe(true);
+    // A made-up address matches nothing, so the ledger message is what a visitor sees.
+    expect(suggest(book, 'Nowhere Lane')).toEqual([]);
   });
 });

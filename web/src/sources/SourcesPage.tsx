@@ -72,7 +72,7 @@ export const TYPEFACES_LINE =
 
 /** The night art on the lot check pages (session 053). Decoration, not evidence. */
 export const ILLUSTRATIONS_LINE =
-  'The lantern, the earth cross-section, the paper, the skyline and the spade are illustrations made with an image model. They are decoration, not evidence.';
+  'The lantern, the earth cross-section, the paper, the skyline, the spade and the watchman are illustrations made with an image model. They are decoration, not evidence.';
 
 /** Aerial photographs in the compare view (session 055). */
 export const AERIAL_INTRO =
