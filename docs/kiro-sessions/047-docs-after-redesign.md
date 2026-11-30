@@ -14,7 +14,7 @@ the header). Two steering lines are also out of date.
 - `docs/kiro-sessions/037-first-visit-redesign.md` (the decision), and the notes files
   `038-notes.md`, `039-notes.md`, `040-notes.md`, `041-notes.md`, `042-notes.md`,
   `043-notes.md`, `044-notes.md`, `045-notes.md`.
-- `docs/research/gpt-what-it-takes-to-win-2026-11-13.md` (short; section E is a video outline).
+- `docs/research/outside-review-2026-11-13.md` (short; section E is a video outline).
 - `README.md`, `docs/submission/kiro-writeup.md`, `docs/submission/demo-script.md`.
 - `.kiro/steering/product.md`, `.kiro/steering/design.md`, and in `.kiro/steering/tech.md` only
   the "Commands" section.

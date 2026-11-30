@@ -10,7 +10,7 @@ brand, and it looks like a generic dark dashboard. He is right. A stranger lands
 with three bare addresses and has no reason to type anything. The place page is a grey scene beside
 a wall of cautious text. The Studio link is a dead page on the live site.
 
-An outside review (`docs/research/gpt-what-it-takes-to-win-2026-11-13.md`, read it whole, it is
+An outside review (`docs/research/outside-review-2026-11-13.md`, read it whole, it is
 short) looked at the rules and last year's winners and reached the same conclusion: winners have one
 concrete verb, a visible transformation, and a clear person it is for. Ours has a form.
 
@@ -98,7 +98,7 @@ storey lines, because no source gives us windows.
 ## Read first
 
 - `.kiro/steering/product.md` and `.kiro/steering/design.md`, whole (312 lines together).
-- `docs/research/gpt-what-it-takes-to-win-2026-11-13.md`, whole.
+- `docs/research/outside-review-2026-11-13.md`, whole.
 - `docs/brand/README.md`.
 - `web/src/styles/tokens.css`, `web/src/App.tsx` (routes).
 - `.kiro/specs/03-explorer/requirements.md`: only the headings, to cite requirement numbers you

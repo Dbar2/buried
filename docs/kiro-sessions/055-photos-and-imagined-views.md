@@ -6,7 +6,7 @@ and views imagined from the plans, each labelled for what it is.
 ## Why
 
 The maintainer asked: "can't we get real satellite images so people can see what's actually
-there, and can we reimagine them with GPT image, how it would have looked back then too, not just
+there, and can we reimagine them with an image model, how it would have looked back then too, not just
 a diagram." Both are possible, and both are now on disk.
 
 ## What is on disk (made outside this session; do not regenerate, resize or edit the files)

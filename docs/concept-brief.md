@@ -453,4 +453,4 @@ The specific facts on screen come from the sources found during block selection.
 
 ---
 
-*Concept brief drafted with Claude Code on Nov 10, 2026, before any project code exists. All app code will be built in Kiro during the submission period.*
+*Concept brief drafted on Nov 10, 2026, before any project code exists. All app code will be built in Kiro during the submission period.*

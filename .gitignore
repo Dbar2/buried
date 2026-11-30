@@ -51,9 +51,6 @@ data/work/
 
 # NOTE: .kiro/ is part of the project and must never be ignored.
 
-# Local assistant/editor settings, never part of the project
-.claude/
-
 # Parallel working copies for separate build lanes
 .worktrees/
 
