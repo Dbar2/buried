@@ -177,6 +177,34 @@ test.describe('the years above the picture', () => {
     await page.screenshot({ path: `${OUT}/years-step2-desktop.png` });
   });
 
+  test('the plan lies on the paper: multiplied over the parchment, so the frame has no white box', async ({ page }) => {
+    await open(page);
+    const styles = await page.evaluate(() => {
+      const scan = document.querySelector('.lc-pictures .lc-scan') as SVGElement;
+      const picture = document.querySelector('.lc-pictures .lc-picture') as SVGElement;
+      return { blend: getComputedStyle(scan).mixBlendMode, ground: getComputedStyle(picture).backgroundColor };
+    });
+    expect(styles.blend).toBe('multiply');
+    expect(styles.ground).toBe('rgb(232, 220, 193)');
+    // In pixels: multiplied over parchment, no part of the frame is whiter than the paper (its blue channel is 193; a white box is 255).
+    const shot = (await frame(page).screenshot()).toString('base64');
+    const whiteShare = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+      ctx.drawImage(image, 0, 0);
+      const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let white = 0;
+      for (let i = 0; i < px.length; i += 4) if ((px[i + 2] as number) > 225) white += 1;
+      return white / (px.length / 4);
+    }, shot);
+    expect(whiteShare).toBeLessThan(0.01);
+  });
+
   test('on a phone at 390 by 844 the years and at least 300 px of the frame are on screen together', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, reducedMotion: 'reduce' });
     const page = await context.newPage();

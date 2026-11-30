@@ -655,7 +655,13 @@
 }
 
 /* The scan lies on the paper: white becomes the paper, the ink stays ink. The scan's pixels are not changed.
-   A photograph is drawn as it is (`.lc-photo`), never blended. */
+   A photograph is drawn as it is (`.lc-photo`), never blended. The paper is the picture's own background: `.lc-pictures`
+   and a fading picture are stacking contexts, so a multiply would otherwise have only transparency to blend with and
+   the scan would show as a white box (session 058). The lens carries its own picture, so it is on paper as well. */
+.lc-picture {
+  background: var(--parchment);
+}
+
 .lc-picture .lc-scan {
   mix-blend-mode: multiply;
 }
