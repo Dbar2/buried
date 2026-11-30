@@ -1377,8 +1377,31 @@
 .lc-lost {
   margin: 0 auto;
   max-width: 720px;
-  padding: 80px 24px 120px;
+  padding: 48px 24px 120px;
   position: relative;
+  text-align: center;
+}
+
+/* The page's content lies above the fog, so the button is not dimmed by it. */
+.lc-lost > :not(.lc-fog) {
+  position: relative;
+  z-index: 1;
+}
+
+/* The watchman, large, in the middle of his own page (session 058). */
+.lc-lost-figure {
+  animation: lc-bob 4s ease-in-out infinite alternate;
+  display: block;
+  height: 220px;
+  margin: 0 auto var(--space-3);
+  width: auto;
+}
+
+.lc-lost-line {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-style: italic;
+  margin: 0 0 var(--space-4);
 }
 
 .lc-lost h1 {

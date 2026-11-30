@@ -291,7 +291,9 @@ column of text.
      to the field with `aria-describedby`, and "2A Percy St" in it SHALL be a button that fills the field.
      [PBT: P18. The example is an address in the address book.]
 14.7 THE route for an unknown path (no query) SHALL show the watchman's line for it and a link to the
-     Landing, not the Landing itself.
+     Landing, not the Landing itself. (Session 058: on that page he stands large, about 220 px tall and
+     centred, above the heading "This address leads nowhere.", with his line under the heading and the
+     "Back to the street" button under that. There is no small corner watchman and no slip on that page.)
 14.8 (Session 058.) THE slip SHALL fold away by itself 7 s after it appears, and at once when, on a phone, the
      visitor starts using the lens or the years. THE ghost SHALL stay, and SHALL be a button named "The
      watchman: show the hint": a tap or Enter on him SHALL unfold the last line again. A new line (the idle

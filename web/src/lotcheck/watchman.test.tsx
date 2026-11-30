@@ -7,6 +7,7 @@ import type { LotTag } from './copy';
 import { dismiss, DISMISSED_KEY, idleDue, IDLE_MS, isDismissed, SLIP_MS, SLIP_START, slipReduce, watchmanLine } from './watchman';
 import type { Situation } from './watchman';
 import { Watchman } from './WatchmanFigure';
+import { NotFoundPage } from './NotFoundPage';
 
 const TAGS = Object.keys(TAG_TEXT) as LotTag[];
 
@@ -145,6 +146,23 @@ describe('the speech slip folding and unfolding', () => {
   });
 });
 
+describe('the unknown-route page', () => {
+  it('has the watchman large above the heading, his line under it and the button, and no corner watchman', () => {
+    const html = renderToStaticMarkup(<NotFoundPage />);
+    expect(html).not.toContain('data-testid="lc-watchman"');
+    expect(html).not.toContain('lc-slip');
+    const at = (needle: string) => html.indexOf(needle);
+    expect(at('lc-lost-figure')).toBeGreaterThan(-1);
+    expect(at('lc-lost-figure')).toBeLessThan(at('<h1>'));
+    expect(at('<h1>')).toBeLessThan(at('lc-lost-line'));
+    expect(at('lc-lost-line')).toBeLessThan(at('lc-notfound-home'));
+    expect(html).toContain('This address leads nowhere.');
+    expect(html).toContain('Nothing down this hole. Back to the street?');
+    expect(html).toContain('Back to the street');
+    expect(findBannedWords(html.replace(/<[^>]+>/g, ' '))).toEqual([]);
+  });
+});
+
 describe('the watchman on screen', () => {
   it('is the ghost as a button named "The watchman: show the hint", beside a slip that is a polite status line with a 44 px close button', () => {
     const html = renderToStaticMarkup(<Watchman line={WATCHMAN.landing} />);
@@ -166,7 +184,7 @@ describe('the watchman on screen', () => {
     expect(renderToStaticMarkup(<Watchman line={null} />)).toBe('');
   });
 
-  it('carries the link he is given (the unknown-route page)', () => {
+  it('carries the link he is given (a page that has one)', () => {
     const html = renderToStaticMarkup(<Watchman line={WATCHMAN.notFound} action={<a href="/">Back to the street</a>} />);
     expect(html).toContain('<a href="/">Back to the street</a>');
   });

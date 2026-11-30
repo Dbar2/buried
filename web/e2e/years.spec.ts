@@ -329,15 +329,29 @@ test.describe('the watchman', () => {
     await expect(page.getByTestId('lc-watchman')).toBeHidden();
   });
 
-  test('an unknown route gets his page: the line and a link to the street, and the link is in the page when he is sent away', async ({ page }) => {
+  test('an unknown route gives him a page of his own: large, above the heading, his line under it and a button to the street; no corner watchman', async ({ page }) => {
     await page.goto('/nothing/down/here');
     await expect(page.getByTestId('lc-notfound')).toBeVisible();
-    await expect(slip(page)).toHaveText('Nothing down this hole. Back to the street?');
-    await expect(page.getByTestId('lc-watchman-link')).toHaveAttribute('href', '/');
-    await page.screenshot({ path: `${OUT}/years-notfound-desktop.png` });
-    await page.getByTestId('lc-slip-close').click();
     await expect(page.getByTestId('lc-watchman')).toHaveCount(0);
-    await page.getByTestId('lc-notfound-home').click();
+    await expect(page.getByTestId('lc-slip')).toHaveCount(0);
+    const figure = (await page.getByTestId('lc-lost-figure').boundingBox()) as { x: number; y: number; width: number; height: number };
+    const heading = (await page.getByRole('heading', { level: 1 }).boundingBox()) as { x: number; y: number; width: number; height: number };
+    const line = (await page.getByTestId('lc-lost-line').boundingBox()) as { y: number; height: number };
+    const button = page.getByTestId('lc-notfound-home');
+    const b = (await button.boundingBox()) as { y: number; height: number };
+    // About 220 px tall, centred in the window, above the heading; then the heading, his line, the button.
+    expect(figure.height).toBeGreaterThanOrEqual(210);
+    expect(figure.height).toBeLessThanOrEqual(230);
+    expect(Math.abs(figure.x + figure.width / 2 - 720)).toBeLessThan(6);
+    expect(figure.y + figure.height).toBeLessThanOrEqual(heading.y);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('This address leads nowhere.');
+    expect(heading.y + heading.height).toBeLessThanOrEqual(line.y);
+    await expect(page.getByTestId('lc-lost-line')).toHaveText('Nothing down this hole. Back to the street?');
+    expect(line.y + line.height).toBeLessThanOrEqual(b.y);
+    await expect(button).toHaveText('Back to the street');
+    await expect(button).toHaveAttribute('href', '/');
+    await page.screenshot({ path: `${OUT}/years-notfound-desktop.png` });
+    await button.click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId('lc-fact')).toBeVisible();
   });
@@ -359,7 +373,7 @@ test.describe('the watchman', () => {
       });
     for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(size);
-      for (const path of ['/', `/lot/${PERCY_LOT}`, `/lot/${NOT_COVERED_LOT}`, '/nothing/here']) {
+      for (const path of ['/', `/lot/${PERCY_LOT}`, `/lot/${NOT_COVERED_LOT}`]) {
         await page.goto(path);
         await expect(slip(page)).toBeVisible();
         await page.evaluate(() => new Promise((r) => setTimeout(r, 900)));
