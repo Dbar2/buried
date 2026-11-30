@@ -23,9 +23,9 @@ def n_frames(scene): return len([f for f in os.listdir(f'frames/{scene}') if f.e
 DA, DG, DH = n_frames('A') / FPS, n_frames('G') / FPS, n_frames('H') / FPS
 
 # ---- site pieces: (act, src t0, src t1, out seconds) -------------------------------------------
-ACT1 = [('B1', M1['landing'], M1['field'], 5.6), ('B2', M1['field'], M1['dig-start'], 3.6), ('C', M1['dig-start'], M1['reveal'], 7.3),
-        ('D', M1['reveal'], M1['compare'], 13.2), ('E1', M1['compare'], M1['photo1939'], 6.2), ('E2', M1['photo1939'], M1['imagined'], 3.3),
-        ('E3', M1['imagined'], M1['postcard'], 5.5), ('E4', M1['postcard'], M1['end'] - 1.0, 3.9)]
+ACT1 = [('B1', M1['landing'], M1['field'], 7.3), ('B2', M1['field'], M1['dig-start'], 3.8), ('C', M1['dig-start'], M1['reveal'], 7.3),
+        ('D', M1['reveal'], M1['compare'], 13.2), ('E1', M1['compare'], M1['lens'], 8.2), ('E2', M1['lens'], M1['today'], 4.2),
+        ('E3', M1['today'], M1['postcard'], 3.2), ('E4', M1['postcard'], M1['end'] - 1.0, 6.2)]
 ACT2 = [('F1', M2['provenance'], M2['notdug'], 6.7), ('F2', M2['notdug'], M2['record'], 3.7), ('F3', M2['record'], M2['end'], 3.6)]
 ACT3 = [('H0', M3['landing'], M3['end'], 7.0)]
 
@@ -48,10 +48,10 @@ tB, tC, tD, tE, tF, tG, tH, tCard = S['B1'], S['C'], S['D'], S['E1'], S['F1'], S
 # ---- narration placement -------------------------------------------------------------------------
 NARR = [('s1', 1.2), ('s2', tB + 0.7), ('s3', tC + 0.1), ('s4', tD + 1.6), ('s5', tE + 0.3), ('s6', tF + 0.4), ('s7', tG + 1.0), ('s8', tH + 0.2)]
 TEXT = {
- 's2': "This is Buried. A lot check, read from old fire-insurance plans. Type an address, or pick one that's lit.",
+ 's2': "This is Buried. A lot check, read from old fire-insurance plans. Type an address, or pick a lot that glows. The night watchman shows you the way.",
  's3': "The lantern goes down through the plans, year by year. 1935. 1911. And here it is.",
  's4': "Here stood a coal and wood yard, lettered on both plans. Six addresses stand on it today. The stamp comes from code, from the plan's own words, with the scan that proves it.",
- 's5': "Drag the divider: the 1911 plan, against a real aerial photograph of today. Switch to the City's photograph from 1939. Or a view imagined from the plan. Clearly marked, and never used as evidence. And a postcard, of how it may have looked.",
+ 's5': "Step through the years: the 1911 plan, 1935, the City's photograph from 1939. Then hold the lantern over the plan, and today shows through. Real aerial photographs, never guesses. And a postcard of how it may have looked: imagined, clearly marked, and never used as evidence.",
  's6': "Buried screens. It doesn't certify. Every record is marked a draft until a person reviews it. Where the plans don't reach, it says: not dug yet. And one button gives you the record, on a single page.",
  's8': "Today it covers one block of Toronto. But every old city has plans like these, waiting to be read.",
 }
@@ -90,11 +90,11 @@ CAPS = [(a, min(b, CAPS[i + 1][0] - 0.02) if i + 1 < len(CAPS) else b, t) for i,
 CALLOUTS = [
  (tB + 0.9, tB + 5.2, 'LIVE SITE', 'buried.pages.dev'),
  (tD + 2.2, tD + 7.2, 'VERDICT FROM CODE', "the plan's own lettering"),
- (tD + 7.6, tD + 12.6, 'THE PROOF', 'the scan it was read from'),
- (tE + 1.0, tE + 6.0, 'REAL 2025 AERIAL PHOTO', 'City of Toronto open data'),
- (tE + 6.4, tE + 9.3, '1939 AERIAL PHOTO', 'placed approximately'),
- (tE + 9.8, tE + 14.9, 'IMAGINED FROM THE PLAN', 'never used as evidence'),
- (tE + 15.3, tE + 18.7, 'AS IT MAY HAVE LOOKED', 'labelled, not a photograph'),
+ (tD + 7.6, tD + 12.6, 'THE PROOF', "the plan's own words, quoted"),
+ (tE + 1.0, tE + 7.6, 'STEP THROUGH THE YEARS', '1911, 1931-35, 1939, today'),
+ (tE + 8.2, tE + 12.0, 'THE LANTERN LENS', 'today, showing through the plan'),
+ (tE + 12.4, tE + 15.3, 'REAL AERIAL PHOTOS', 'City of Toronto open data'),
+ (tE + 15.9, tE + 21.3, 'AS IT MAY HAVE LOOKED', 'labelled, not a photograph'),
  (tF + 0.6, tF + 6.4, 'HONEST BY DESIGN', 'a draft until a person reviews it'),
  (tF + 7.0, tF + 10.2, 'NO GUESSING', 'outside the plans, it says so'),
  (tF + 10.7, tF + 13.8, 'ONE-PAGE RECORD', 'print it or share it'),
@@ -103,8 +103,8 @@ CALLOUTS = [
 # ---- camera: (t, cx, cy, zoom), eased between keys ----------------------------------------------
 FULL = (960, 540, 1.0)
 CAM = [(tB, *FULL), (tB + 4.6, *FULL), (tB + 5.8, 560, 770, 1.36), (tC - 0.2, 560, 770, 1.36), (tC + 0.5, *FULL), (tD + 2.4, *FULL),
-       (tD + 3.8, 690, 548, 1.30), (tD + 7.4, 690, 548, 1.30), (tD + 8.6, 1370, 548, 1.30), (tD + 12.2, 1370, 548, 1.30), (tE, *FULL), (tE + 0.9, *FULL),
-       (tE + 2.0, 690, 600, 1.40), (tE + 14.6, 690, 600, 1.40), (tE + 15.4, *FULL), (E['E4'], *FULL),
+       (tD + 3.8, 740, 560, 1.25), (tD + 12.2, 740, 560, 1.25), (tE, *FULL), (tE + 0.9, *FULL),
+       (tE + 2.0, 740, 612, 1.30), (tE + 15.0, 740, 612, 1.30), (tE + 15.8, *FULL), (E['E4'], *FULL),
        (tF, 680, 700, 1.32), (tF + 6.4, 680, 700, 1.32), (tF + 6.7, 660, 430, 1.25), (tF + 10.2, 660, 430, 1.25), (tF + 10.5, 960, 480, 1.0), (E['F3'], 960, 520, 1.12),
        (tH, *FULL), (E['H0'], 1250, 640, 1.14)]
 def ease(x): return 4 * x * x * x if x < 0.5 else 1 - pow(-2 * x + 2, 3) / 2
@@ -217,7 +217,7 @@ def main():
     print('narration:', [(c, round(a, 2)) for c, a in NARR])
     os.makedirs('frames/final', exist_ok=True); os.makedirs('out', exist_ok=True)
     if PREVIEW:
-        picks = [tB + 2, tB + 8, tC + 4, tD + 5, tD + 10, tE + 4, tE + 8, tE + 12, tE + 17, tF + 3, tF + 8.5, tF + 12.5, tH + 4]
+        picks = [tB + 2, tB + 9, tC + 4, tD + 5, tD + 10, tE + 4, tE + 7, tE + 10.5, tE + 14, tE + 19, tF + 3, tF + 8.5, tF + 12.5, tH + 4]
         sheet = Image.new('RGB', (4 * 480, 4 * 270))
         for i, tt in enumerate(picks):
             k = int(tt * FPS); process(job_for(k))
