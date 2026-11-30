@@ -48,7 +48,7 @@ describe('the row of years', () => {
   it('is one radio group named Years: the plans, 1939, Today, each with its year and its plain label, the first plan chosen', () => {
     const html = render({ pictures: READY });
     expect(html).toContain('role="radiogroup" aria-label="Years"');
-    const years = html.slice(html.indexOf('data-testid="lc-years"'), html.indexOf('lc-under'));
+    const years = html.slice(html.indexOf('data-testid="lc-years"'), html.indexOf('lc-underneath'));
     expect(years.match(/type="radio"/g)).toHaveLength(4);
     expect(years).toMatch(/1911<\/span><span class="lc-stop-label">fire-insurance plan[\s\S]*1931-35<\/span><span class="lc-stop-label">fire-insurance plan[\s\S]*1939<\/span><span class="lc-stop-label">aerial photograph[\s\S]*Today<\/span><span class="lc-stop-label">aerial photograph/);
     expect(inputOf(html, 'lc-year-fip_v3_1911_229')).toContain('checked=""');
@@ -56,11 +56,13 @@ describe('the row of years', () => {
     expect(inputOf(html, 'lc-year-today')).not.toContain('checked=""');
   });
 
-  it('puts the instruction above the frame and the years under it, and holds no divider and no imagined choice', () => {
+  it('puts the instruction, the years and the button above the frame and the caption under it, and holds no divider and no imagined choice', () => {
     const html = render({ pictures: READY });
     expect(html).toContain('Step through the years. Hold the lantern over the picture to see what stands there today.');
-    expect(html.indexOf('lc-instruction')).toBeLessThan(html.indexOf('lc-frame'));
-    expect(html.indexOf('lc-frame')).toBeLessThan(html.indexOf('lc-years'));
+    expect(html.indexOf('lc-instruction')).toBeLessThan(html.indexOf('data-testid="lc-years"'));
+    expect(html.indexOf('data-testid="lc-years"')).toBeLessThan(html.indexOf('data-testid="lc-underneath"'));
+    expect(html.indexOf('data-testid="lc-underneath"')).toBeLessThan(html.indexOf('data-testid="lc-frame"'));
+    expect(html.indexOf('data-testid="lc-frame"')).toBeLessThan(html.indexOf('data-testid="lc-caption"'));
     expect(html).not.toContain('role="slider"');
     expect(html).not.toMatch(/Imagined,|Today, outlines|Today, photo|lc-divider|lc-chip/);
   });
@@ -113,7 +115,7 @@ describe('the frame', () => {
     const outline = (html: string) => new RegExp(`d="([^"]+)"[^>]*data-testid="lc-outline"`).exec(html)?.[1];
     const viewBoxes = (html: string) => [...new Set(html.match(/viewBox="([^"]+)"/g))];
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 3 }), fc.constantFrom(1, 4 / 3), (stop, aspect) => {
+      fc.property(fc.integer({ min: 0, max: 3 }), fc.constantFrom(1, 4 / 3, 3 / 2), (stop, aspect) => {
         const html = render({ pictures: READY, initialStop: stop, aspect });
         const ref = render({ pictures: READY, initialStop: 0, aspect });
         expect(outline(html)).toBeTruthy();

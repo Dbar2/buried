@@ -201,7 +201,7 @@ function Body({ check, data, afterPaint, planReady, onLensUsed, onPlanReady }: {
                 lots={lotLines}
                 stood={stood}
                 loadPlan={afterPaint}
-                aspect={phone ? 1 : 4 / 3}
+                aspect={phone ? 1 : 3 / 2}
                 pictures={data.pictures}
                 onPlanReady={onPlanReady}
                 onLensUsed={onLensUsed}

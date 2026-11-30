@@ -183,11 +183,11 @@ now reads: the outline path and the viewBox do not depend on the chosen year or 
 
 ## Requirement 11: Photographs in the compare view (session 055)
 
-11.1 THE compare view SHALL show one frame and, under it, one row of years (requirement 13). The row
+11.1 THE compare view SHALL show one row of years (requirement 13) and, under it, one frame. The row
      SHALL hold one stop for each plan covering the lot (the first is the default), "1939" when its
      photograph holds the lot, and "Today". An imagined view SHALL NOT be a stop and SHALL NOT be drawn
      in the frame. [PBT: P14] (Session 057; it was two radio groups, Then and Now, with "Imagined,
-     about 1911" among them.)
+     about 1911" among them. Session 058: the years are above the frame.)
 11.2 THE photographs SHALL be placed by their `bounds` through the plan
      tile's own transform, and the lot outline and the "where it stood" outline SHALL stay on top of every
      layer with their dark casing. [PBT: P11]
@@ -223,14 +223,18 @@ column of text.
 
 13.1 THE then-and-now frame SHALL show one picture at a time, as wide as the record sheet allows (at least
      760 px at a 1440 px window; the whole width on a phone), with the lot outline and the "where it
-     stood" outlines drawn on top of it.
-13.2 UNDER the frame THE Result SHALL show one row of years drawn as stops on one line: one for each plan
+     stood" outlines drawn on top of it. (Session 058: at most 520 px tall, so on a wide window it is 3 to 2,
+     780 by 520; on a phone it is square.) AT 1440 by 900, with the heading of step 2 at the top of the window,
+     the heading, the instruction, the years and the whole frame SHALL be on screen together; ON a phone
+     (390 by 844) the years and at least 300 px of the frame SHALL be.
+13.2 ABOVE the frame, under the instruction line (13.3), THE Result SHALL show one row of years drawn as
+     stops on one line: one for each plan
      covering the lot, then "1939" when its photograph holds the lot, then "Today". Each stop shows the
      year large and a plain label under it ("fire-insurance plan", "aerial photograph"). The row SHALL be
      one radio group (arrow keys move, targets of 44 px, changes announced politely), and the first plan
      SHALL be chosen at first. [PBT: P14. The stops are in time order, have no duplicate key, end with
-     Today and never hold an imagined view.]
-13.3 ABOVE the frame THE Result SHALL show one line: "Step through the years. Hold the lantern over the
+     Today and never hold an imagined view.] (Session 058; it was under the frame.)
+13.3 ABOVE the years THE Result SHALL show one line: "Step through the years. Hold the lantern over the
      picture to see what stands there today." WHEN Today is chosen it SHALL read "Hold the lantern over the
      picture to see what stood here."
 13.4 WHEN a year is chosen THE frame SHALL crossfade to its picture in 400 ms (at once under reduced
@@ -242,17 +246,19 @@ column of text.
      never the frame's layer and never an imagined view.]
 13.6 ON touch THE lens SHALL appear under the finger while it is down and follow a drag, and SHALL NOT stop
      the page scrolling when the finger moves mostly up or down.
-13.7 A button beside the years, "Show today underneath" (`aria-pressed`; "Show the plan underneath" when
+13.7 A button beside the years (on the same row where there is room, right under them where there is not;
+     session 058), "Show today underneath" (`aria-pressed`; "Show the plan underneath" when
      Today is chosen), SHALL swap the whole frame to the lens layer while it is pressed, and the caption
      SHALL say so. WHILE it is pressed the lens SHALL not follow the pointer.
 13.8 THE lens SHALL ease toward the pointer in about 80 ms (no easing under reduced motion), and a small
      label on its rim SHALL read "today" or the plan's year.
 13.9 THE lens layer's picture SHALL be requested only after the Result's text and the plan are on screen
      (11.4).
-13.10 THE imagined street picture of requirement 12 SHALL sit directly under the years.
+13.10 THE imagined street picture of requirement 12 SHALL sit directly under the frame's caption (session 058;
+      it was under the years).
 13.11 THE Result SHALL read top to bottom as three steps, each with a small numbered heading in the kicker
-      style: "1 What stood here" (the inscription and stamp), "2 Then and now" (instruction, frame, years,
-      picture), "3 The proof" (the lettering crops and the provenance strip). The one-page record button and
+      style: "1 What stood here" (the inscription and stamp), "2 Then and now" (instruction, years, the
+      "Show today underneath" button, frame, caption, picture), "3 The proof" (the lettering crops and the provenance strip). The one-page record button and
       "Share this check" follow (on a phone they follow step 2, as 3.1 says). Every honesty line and the
       review status stay.
 

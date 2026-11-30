@@ -301,10 +301,27 @@ export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan,
       <p className="lc-instruction" data-testid="lc-instruction">
         {stop.layer.kind === 'today' ? copy.YEARS.instructionToday : copy.YEARS.instruction}
       </p>
+      <div className="lc-yearsbar">
+        <div className="lc-years" role="radiogroup" aria-label={copy.YEARS.groupLabel} data-testid="lc-years">
+          {stops.map((s) => (
+            <label key={s.key} className="lc-stop" data-checked={s.key === stop.key}>
+              <input type="radio" name={`${groupId}-years`} checked={s.key === stop.key} onChange={() => choose(s)} data-testid={`lc-year-${s.key.replace(':', '-')}`} />
+              <span className="lc-stop-mark" aria-hidden="true" />
+              <span className="lc-stop-year">{s.year}</span>
+              <span className="lc-stop-label">{s.label}</span>
+            </label>
+          ))}
+        </div>
+        {lensLayer ? (
+          <button type="button" className="lc-underneath" aria-pressed={underneath} onClick={toggleUnderneath} data-testid="lc-underneath">
+            {showToday ? copy.YEARS.showToday : copy.YEARS.showPlan}
+          </button>
+        ) : null}
+      </div>
       <div
         ref={frame}
         className="lc-frame"
-        style={{ aspectRatio: String(aspect) } as CSSProperties}
+        style={{ aspectRatio: String(aspect), '--frame-aspect': String(aspect) } as CSSProperties}
         data-testid="lc-frame"
         data-plan={plans[0]?.sourceId}
         data-ready={firstReady}
@@ -368,26 +385,9 @@ export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan,
         ) : null}
         {!frameReady ? <span className="lc-loading">{frameLayer.kind === 'plan' ? copy.LOADING_PLAN : copy.LOADING_PICTURE}</span> : null}
       </div>
-      <div className="lc-years" role="radiogroup" aria-label={copy.YEARS.groupLabel} data-testid="lc-years">
-        {stops.map((s) => (
-          <label key={s.key} className="lc-stop" data-checked={s.key === stop.key}>
-            <input type="radio" name={`${groupId}-years`} checked={s.key === stop.key} onChange={() => choose(s)} data-testid={`lc-year-${s.key.replace(':', '-')}`} />
-            <span className="lc-stop-mark" aria-hidden="true" />
-            <span className="lc-stop-year">{s.year}</span>
-            <span className="lc-stop-label">{s.label}</span>
-          </label>
-        ))}
-      </div>
-      <div className="lc-under">
-        {lensLayer ? (
-          <button type="button" className="lc-underneath" aria-pressed={underneath} onClick={toggleUnderneath} data-testid="lc-underneath">
-            {showToday ? copy.YEARS.showToday : copy.YEARS.showPlan}
-          </button>
-        ) : null}
-        <p className="lc-compare-note" data-testid="lc-caption">
-          {caption}
-        </p>
-      </div>
+      <p className="lc-compare-note lc-caption" data-testid="lc-caption">
+        {caption}
+      </p>
       <p className="visually-hidden" role="status" aria-live="polite" data-testid="lc-announce">
         {announcement}
       </p>

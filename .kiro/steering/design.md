@@ -202,13 +202,14 @@ carry a claim. Weights: the Landing may transfer 950 KB and the Result 700 KB be
   time: the chosen plan's untouched scan, the 1939 photograph or today's photograph (today's outlines until
   that has loaded). The lot outline is a 4 px `--lantern` stroke inside a 6 px `--ink` casing, and each
   lettered use on the lot is a faint dashed line that breathes ("where it stood"), both on top of every
-  picture. Today's outlines are 1 px `--ink`; lot lines 1 px `--rule` dashed. Under the frame a row of
+  picture. Today's outlines are 1 px `--ink`; lot lines 1 px `--rule` dashed. Above the frame (session 058),
+  under one instruction line in body text, a row of
   years drawn as stops on one line like depth marks: the year large (Baskerville), a plain label under it
   ("fire-insurance plan", "aerial photograph"), the chosen stop with a heavier underline and a filled mark.
   The lantern lens is a circle of about 120 px radius with a 3 px `--lantern` rim (an `--ink` hairline
   outside it) and a soft static glow, showing the other layer in register; a small mono chip on its rim says
-  "today" or the plan's year. Above the frame one instruction line in body text. The caption under the
-  frame names the picture. "Show today underneath" is a plain outlined toggle beside the years.
+  "today" or the plan's year. The frame is at most 520 px tall (3 to 2 on a wide window). The caption under the
+  frame names the picture. "Show today underneath" is a plain outlined toggle on the years' row, or right under it on a phone.
 - **Steps** (session 057). The Result reads as three steps, each with a small numbered label in the kicker
   style: "1 What stood here" (inscription and stamp), "2 Then and now" (frame, years, then the imagined
   street picture "As it may have looked"), "3 The proof" (the lettering crops and the provenance strip).

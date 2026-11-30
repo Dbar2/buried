@@ -140,23 +140,24 @@ test('/place?lot= shows the same Result, and a lot outside the coverage says "No
   await expect(page.getByTestId('lc-frame')).toHaveCount(0);
 });
 
-test('first paint: the frame is wide, the lot outline fills a good part of it, the instruction is above it and the years under it', async ({ page }) => {
+test('first paint: the frame is wide, the lot outline fills a good part of it, the instruction and the years are above it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1500 });
   await page.goto(`/lot/${PERCY_LOT}`);
   const frame = page.getByTestId('lc-frame');
   await expect(frame).toHaveAttribute('data-ready', 'true');
   const box = (await frame.boundingBox())!;
-  // The frame is as wide as the sheet allows: at least 760 px at 1440 (session 057).
+  // The frame is as wide as the sheet allows: at least 760 px at 1440 (session 057), at most 520 px tall (session 058).
   expect(box.width).toBeGreaterThanOrEqual(760);
+  expect(box.height).toBeLessThanOrEqual(521);
   const outline = (await page.getByTestId('lc-outline').boundingBox())!;
   expect(Math.max(outline.width / box.width, outline.height / box.height)).toBeGreaterThanOrEqual(0.35);
-  // The frame is about 4:3.
-  expect(box.width / box.height).toBeGreaterThan(1.25);
-  expect(box.width / box.height).toBeLessThan(1.42);
+  // The frame is about 3:2 on a wide window.
+  expect(box.width / box.height).toBeGreaterThan(1.4);
+  expect(box.width / box.height).toBeLessThan(1.6);
   const instruction = (await page.getByTestId('lc-instruction').boundingBox())!;
   const years = (await page.getByTestId('lc-years').boundingBox())!;
-  expect(instruction.y + instruction.height).toBeLessThanOrEqual(box.y);
-  expect(years.y).toBeGreaterThanOrEqual(box.y + box.height);
+  expect(instruction.y + instruction.height).toBeLessThanOrEqual(years.y);
+  expect(years.y + years.height).toBeLessThanOrEqual(box.y);
   await expect(page.getByTestId('lc-instruction')).toHaveText('Step through the years. Hold the lantern over the picture to see what stands there today.');
   await page.screenshot({ path: `${OUT}/lotcheck-result.png` });
 });

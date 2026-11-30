@@ -42,7 +42,7 @@ curious residents and local-history teachers, who get the same page.
      plans letter this lot “Coal & Wood Yard”."), and the tag as a rubber stamp. The tag is one of "Past industrial use
      recorded", "Industrial use recorded next to this lot", "No industrial use lettered on these
      plans", "Not covered yet" (the inscription then reads "NOT DUG YET").
-   - A then-and-now frame (session 057): one picture, the lot outlined, and under it a row of years
+   - A then-and-now frame (session 057): one picture, the lot outlined, and above it a row of years
      (one stop for each plan, then 1939, then Today). Choosing a year crossfades the picture. Holding
      the pointer, a finger or the "Show today underneath" button over it shows what stands there today
      (or, from Today, the first plan) inside a lantern lens. Keyboard and touch work.

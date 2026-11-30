@@ -146,6 +146,55 @@ test.describe('the lantern lens', () => {
   });
 });
 
+test.describe('the years above the picture', () => {
+  const heading = (page: Page) => page.locator('#lc-compare-heading');
+  const toTop = (page: Page) => heading(page).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  const boxOf = async (loc: ReturnType<Page['getByTestId']>) => (await loc.boundingBox()) as { x: number; y: number; width: number; height: number };
+
+  test('step 2 reads heading, instruction, years, button, frame, caption; and at 1440 by 900 the whole frame is on screen with its heading at the top', async ({ page }) => {
+    await open(page);
+    await toTop(page);
+    await page.waitForTimeout(100);
+    const h = (await heading(page).boundingBox()) as { y: number; height: number };
+    const instruction = await boxOf(page.getByTestId('lc-instruction'));
+    const yrs = await boxOf(years(page));
+    const button = await boxOf(page.getByTestId('lc-underneath'));
+    const fr = await boxOf(frame(page));
+    const caption = await boxOf(page.getByTestId('lc-caption'));
+    expect(h.y).toBeGreaterThanOrEqual(0);
+    expect(h.y).toBeLessThan(60);
+    expect(h.y + h.height).toBeLessThanOrEqual(instruction.y);
+    expect(instruction.y + instruction.height).toBeLessThanOrEqual(yrs.y);
+    // The button is on the years' row or right under it, and above the frame.
+    expect(button.y + button.height).toBeLessThanOrEqual(fr.y);
+    expect(button.y).toBeGreaterThanOrEqual(yrs.y - 1);
+    expect(yrs.y + yrs.height).toBeLessThanOrEqual(fr.y);
+    expect(fr.y + fr.height).toBeLessThanOrEqual(caption.y);
+    // The frame is about 520 px tall and all of it is on screen.
+    expect(fr.height).toBeGreaterThanOrEqual(480);
+    expect(fr.height).toBeLessThanOrEqual(521);
+    expect(fr.y + fr.height).toBeLessThanOrEqual(900);
+    await page.screenshot({ path: `${OUT}/years-step2-desktop.png` });
+  });
+
+  test('on a phone at 390 by 844 the years and at least 300 px of the frame are on screen together', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await open(page);
+    await toTop(page);
+    await page.waitForTimeout(100);
+    const yrs = await boxOf(years(page));
+    const fr = await boxOf(frame(page));
+    const button = await boxOf(page.getByTestId('lc-underneath'));
+    expect(yrs.y).toBeGreaterThanOrEqual(0);
+    expect(yrs.y + yrs.height).toBeLessThanOrEqual(844);
+    expect(button.y + button.height).toBeLessThanOrEqual(fr.y);
+    expect(Math.min(fr.y + fr.height, 844) - fr.y).toBeGreaterThanOrEqual(300);
+    await page.screenshot({ path: `${OUT}/years-step2-phone.png` });
+    await context.close();
+  });
+});
+
 test.describe('the watchman', () => {
   test('on the Result he says what to do, then what the lens did, and the slip is real text', async ({ page }) => {
     await open(page);
