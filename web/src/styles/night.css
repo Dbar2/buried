@@ -1289,6 +1289,16 @@
   z-index: 40;
 }
 
+.lc-watchman-button {
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  display: block;
+  padding: 0;
+  pointer-events: auto;
+}
+
 .lc-watchman-figure {
   animation:
     lc-watch-in 0.5s ease-out backwards,
@@ -1314,6 +1324,16 @@
   max-width: min(320px, calc(100vw - 96px));
   pointer-events: auto;
   transform-origin: left bottom;
+}
+
+/* Unfolded again by a tap: no wait for the ghost to arrive. */
+.lc-slip-again {
+  animation-delay: 0s;
+}
+
+/* On a phone the slip is not shown over the instruction line or the picture. */
+.lc-slip[data-blocked='true'] {
+  visibility: hidden;
 }
 
 .lc-slip-body {

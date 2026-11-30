@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { findBannedWords } from '../evidence';
 import { TAG_TEXT, WATCHMAN } from './copy';
 import type { LotTag } from './copy';
-import { dismiss, DISMISSED_KEY, idleDue, IDLE_MS, isDismissed, watchmanLine } from './watchman';
+import { dismiss, DISMISSED_KEY, idleDue, IDLE_MS, isDismissed, SLIP_MS, SLIP_START, slipReduce, watchmanLine } from './watchman';
 import type { Situation } from './watchman';
 import { Watchman } from './WatchmanFigure';
 
@@ -110,7 +110,48 @@ describe('sending him away for the visit', () => {
   });
 });
 
+describe('the speech slip folding and unfolding', () => {
+  it('starts unfolded, folds on the timer, and a tap unfolds the last line again', () => {
+    let s = SLIP_START;
+    expect(s.open).toBe(true);
+    expect(SLIP_MS).toBe(7000);
+    s = slipReduce(s, 'timeout');
+    expect(s).toEqual({ open: false, suppressed: false, again: true });
+    s = slipReduce(s, 'tap');
+    expect(s).toEqual({ open: true, suppressed: false, again: true });
+  });
+
+  it('a new line unfolds a folded slip', () => {
+    const folded = slipReduce(SLIP_START, 'timeout');
+    expect(slipReduce(folded, 'line').open).toBe(true);
+  });
+
+  it('using the picture on a phone folds it at once, and a new line then waits for a tap', () => {
+    let s = slipReduce(SLIP_START, 'use');
+    expect(s.open).toBe(false);
+    expect(s.suppressed).toBe(true);
+    s = slipReduce(s, 'line');
+    expect(s.open).toBe(false);
+    s = slipReduce(s, 'tap');
+    expect(s.open).toBe(true);
+    expect(s.suppressed).toBe(false);
+    // And after the tap a new line unfolds by itself again.
+    expect(slipReduce(slipReduce(s, 'timeout'), 'line').open).toBe(true);
+  });
+
+  it('a timeout while it is already folded changes nothing', () => {
+    const folded = slipReduce(SLIP_START, 'timeout');
+    expect(slipReduce(folded, 'timeout')).toBe(folded);
+  });
+});
+
 describe('the watchman on screen', () => {
+  it('is the ghost as a button named "The watchman: show the hint", beside a slip that is a polite status line with a 44 px close button', () => {
+    const html = renderToStaticMarkup(<Watchman line={WATCHMAN.landing} />);
+    expect(html).toMatch(/<button[^>]*aria-label="The watchman: show the hint"[^>]*>\s*<img/);
+    expect(html).toContain('aria-expanded="true"');
+  });
+
   it('is a figure with no alt text and a slip that is a polite status line with a 44 px close button', () => {
     const html = renderToStaticMarkup(<Watchman line={WATCHMAN.landing} />);
     expect(html).toContain('src="/lotcheck/art/watchman.webp"');

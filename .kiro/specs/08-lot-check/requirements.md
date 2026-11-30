@@ -292,6 +292,12 @@ column of text.
      [PBT: P18. The example is an address in the address book.]
 14.7 THE route for an unknown path (no query) SHALL show the watchman's line for it and a link to the
      Landing, not the Landing itself.
+14.8 (Session 058.) THE slip SHALL fold away by itself 7 s after it appears, and at once when, on a phone, the
+     visitor starts using the lens or the years. THE ghost SHALL stay, and SHALL be a button named "The
+     watchman: show the hint": a tap or Enter on him SHALL unfold the last line again. A new line (the idle
+     line, the lens line) SHALL unfold the slip, except after the visitor has started on the picture on a phone,
+     when it waits for a tap. ON a phone THE slip SHALL NEVER cover the instruction line or the frame: it sits
+     above them, and where there is no room above them it is not shown.
 
 ## Small fixes (session 057)
 

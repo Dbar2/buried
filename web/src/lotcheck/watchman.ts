@@ -45,6 +45,32 @@ export const idleDue = (elapsedMs: number, typed: boolean): boolean => !typed &&
 
 export const DISMISSED_KEY = 'buried.watchman.dismissed';
 
+/** The slip folds away by itself this long after it appears (requirement 14.8). */
+export const SLIP_MS = 7000;
+
+/**
+ * Whether the speech slip is unfolded. `suppressed` is set when the visitor has begun to use the lens or the years on a
+ * phone: a new line then waits for a tap on the ghost instead of unfolding by itself. `again` is true once the slip has
+ * folded at least once, so its first arrival (which waits for the ghost to drift up) differs from a later unfolding.
+ */
+export type SlipState = { open: boolean; suppressed: boolean; again: boolean };
+export type SlipEvent = 'line' | 'timeout' | 'use' | 'tap';
+export const SLIP_START: SlipState = { open: true, suppressed: false, again: false };
+
+/** A new line unfolds the slip (unless the visitor is busy with the picture on a phone), the timer folds it, using the picture folds it at once, and a tap on the ghost unfolds the last line again. Pure. */
+export function slipReduce(s: SlipState, e: SlipEvent): SlipState {
+  switch (e) {
+    case 'line':
+      return s.suppressed || s.open ? s : { ...s, open: true };
+    case 'timeout':
+      return s.open ? { ...s, open: false, again: true } : s;
+    case 'use':
+      return { open: false, suppressed: true, again: s.again || s.open };
+    case 'tap':
+      return { open: true, suppressed: false, again: true };
+  }
+}
+
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Whether the visitor has sent him away for this visit. A storage that throws (a private window) counts as not dismissed. */

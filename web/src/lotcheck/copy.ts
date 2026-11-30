@@ -104,6 +104,7 @@ export const WATCHMAN_EXAMPLE = '2A Percy St';
 export const WATCHMAN_UI = {
   name: 'The watchman',
   close: 'Dismiss the watchman',
+  show: 'The watchman: show the hint',
   backToStreet: 'Back to the street',
   notFoundKicker: 'There is no page here',
   notFoundHeading: 'This address leads nowhere.',

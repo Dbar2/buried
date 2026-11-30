@@ -196,6 +196,61 @@ test.describe('the years above the picture', () => {
 });
 
 test.describe('the watchman', () => {
+  test('the slip folds away by itself after 7 s, the ghost stays, and Enter on him unfolds the last line again', async ({ page }) => {
+    await page.clock.install();
+    await open(page);
+    const ghost = page.getByRole('button', { name: 'The watchman: show the hint' });
+    await expect(slip(page)).toBeVisible();
+    await expect(ghost).toBeVisible();
+    await page.clock.fastForward(6500);
+    await expect(slip(page)).toBeVisible();
+    await page.clock.fastForward(1000);
+    await expect(page.getByTestId('lc-slip')).toHaveCount(0);
+    await expect(ghost).toBeVisible();
+    await expect(ghost).toHaveAttribute('aria-expanded', 'false');
+    await ghost.focus();
+    await page.keyboard.press('Enter');
+    await expect(slip(page)).toHaveText('Found something. Step through the years, then hold my lantern over the picture.');
+    await expect(ghost).toHaveAttribute('aria-expanded', 'true');
+    // And it folds again 7 s later.
+    await page.clock.fastForward(7100);
+    await expect(page.getByTestId('lc-slip')).toHaveCount(0);
+  });
+
+  test('phone: choosing a year folds the slip at once, a tap on the ghost brings it back, and it is never shown over the instruction or the picture', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await open(page);
+    await expect(slip(page)).toBeVisible();
+    const coversPicture = () =>
+      page.evaluate(() => {
+        const s = document.querySelector('[data-testid="lc-slip"]')?.getBoundingClientRect();
+        if (!s) return false;
+        return [...document.querySelectorAll('.lc-instruction, .lc-frame')].some((el) => {
+          const r = el.getBoundingClientRect();
+          return s.left < r.right && r.left < s.right && s.top < r.bottom && r.top < s.bottom;
+        });
+      });
+    await page.waitForTimeout(900);
+    expect(await coversPicture()).toBe(false);
+    await page.locator('#lc-compare-heading').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await years(page).getByRole('radio', { name: /^1931-35 / }).check();
+    await expect(page.getByTestId('lc-slip')).toHaveCount(0);
+    const ghost = page.getByRole('button', { name: 'The watchman: show the hint' });
+    await expect(ghost).toBeVisible();
+    // The heading near the top and the picture reaching down behind the slip's place: there is no room above the instruction, so a tap shows nothing over the picture.
+    await frame(page).evaluate((el) => (el.closest('.lotcheck-scroll') as HTMLElement).scrollBy({ top: el.getBoundingClientRect().bottom - 740, behavior: 'instant' }));
+    await ghost.tap();
+    await expect(page.getByTestId('lc-slip')).toHaveAttribute('data-blocked', 'true');
+    await expect(page.getByTestId('lc-slip')).toBeHidden();
+    // Scrolled to where the picture is out of the way, a tap on him shows the slip.
+    await page.evaluate(() => (document.querySelector('.lotcheck-scroll') as HTMLElement).scrollTo({ top: 0, behavior: 'instant' }));
+    await ghost.tap();
+    await expect(page.getByTestId('lc-slip')).toHaveAttribute('data-blocked', 'false');
+    await expect(slip(page)).toBeVisible();
+    await context.close();
+  });
+
   test('on the Result he says what to do, then what the lens did, and the slip is real text', async ({ page }) => {
     await open(page);
     await expect(slip(page)).toHaveText('Found something. Step through the years, then hold my lantern over the picture.');
@@ -239,6 +294,8 @@ test.describe('the watchman', () => {
     await page.goto('/');
     await expect(slip(page)).toHaveText("Evening. Type an address, or pick a lot that glows. I'll hold the lantern.");
     await expect(slip(page)).toHaveText('Not sure? Try 2A Percy St.', { timeout: 20_000 });
+    // The first line had folded away by then; the new line unfolds the slip again.
+    await expect(slip(page)).toBeVisible();
   });
 
   test('can be dismissed, and stays dismissed for the visit', async ({ page }) => {
