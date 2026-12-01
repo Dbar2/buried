@@ -8,7 +8,7 @@ import { Mark } from './Mark';
  * full page load. `current` says which page is on screen; only How it works and Sources are nav items,
  * so only they can be marked.
  */
-export type HeaderPage = 'landing' | 'lot' | 'how' | 'block' | 'search' | 'explorer' | 'studio' | 'report' | 'place' | 'sources';
+export type HeaderPage = 'landing' | 'lot' | 'how' | 'map' | 'block' | 'search' | 'explorer' | 'studio' | 'report' | 'place' | 'sources';
 
 export function Header({ current, address, era }: { current: HeaderPage; address?: string | null; era?: string | null }) {
   return (
@@ -28,6 +28,9 @@ export function Header({ current, address, era }: { current: HeaderPage; address
         </p>
       ) : null}
       <nav className="site-nav" aria-label="Pages">
+        <a href="/map" aria-current={current === 'map' ? 'page' : undefined} data-testid="nav-map">
+          Map
+        </a>
         <a href="/how" aria-current={current === 'how' ? 'page' : undefined} data-testid="nav-how">
           How it works
         </a>

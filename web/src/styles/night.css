@@ -1946,6 +1946,56 @@
   color: var(--ink-soft);
 }
 
+/* "Explore the map": an outlined button on soot beside "Dig" (one lantern button per screen stays "Dig"). */
+.lc-mapbutton {
+  align-items: center;
+  border: 1px solid var(--parchment-dim);
+  border-radius: 2px;
+  color: var(--parchment);
+  display: inline-flex;
+  flex: none;
+  height: 48px;
+  padding: 0 var(--space-3);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lc-mapbutton:hover {
+  border-color: var(--parchment);
+}
+
+/* The label on the Landing's plan picture: its margin opens the map. */
+.lc-paper {
+  cursor: pointer;
+}
+
+.lc-open-map {
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-style: italic;
+  padding: 4px 12px;
+  position: absolute;
+  right: 18px;
+  text-decoration: none;
+  top: 14px;
+  z-index: 3;
+}
+
+.lc-open-map:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 719px) {
+  .lc-form .lc-mapbutton {
+    justify-content: center;
+    order: 4;
+    width: 100%;
+  }
+}
+
 /* ---------- reduced motion: the end state, at once ---------- */
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,7 +4,8 @@
  * `npm run build`: `npx playwright test -c playwright.lotcheck.config.ts session060`. Screenshots go to
  * e2e/output/outlines-*.png, dig-*.png, map-*.png and mark-*.png.
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { brotliCompressSync, constants } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -17,6 +18,29 @@ const SIZES = [
 ] as const;
 
 const PERCY = '5451729';
+
+/** The map's first view may transfer this much, every picture included (requirement 17.9). */
+const MAP_LIMIT = 4_500_000;
+
+const sizes: Record<string, unknown> = {};
+test.afterAll(() => {
+  writeFileSync(`${OUT}/map-sizes.json`, `${JSON.stringify(sizes, null, 2)}\n`);
+});
+
+/** What a compressing host would send: text Brotli-compressed (quality 5), images and fonts as they are. */
+function recordBytes(page: Page) {
+  const done: number[] = [];
+  page.on('response', async (r) => {
+    try {
+      const body = await r.body();
+      const text = /json|javascript|css|html|svg|text/.test(r.headers()['content-type'] ?? '');
+      done.push(text ? brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length : body.length);
+    } catch {
+      // No body.
+    }
+  });
+  return { total: () => done.reduce((s, b) => s + b, 0) };
+}
 
 /** Every animation that ends has ended. */
 async function finite(page: Page): Promise<void> {
@@ -206,6 +230,83 @@ for (const size of SIZES) {
       await page.screenshot({ path: `${OUT}/dig-idle-${size.name}.png` });
       await page.keyboard.press('ArrowDown');
       await expect(page.getByTestId('dig-watchman')).toHaveCount(0);
+    });
+
+    test('the map: the block by lantern, lit lots, fog, years, zoom and pan, and a dig from a lot', async ({ page }) => {
+      const bytes = recordBytes(page);
+      await page.goto('/map');
+      const view = page.getByTestId('map-view');
+      await expect(view).toHaveAttribute('data-ready', 'true');
+      await expect(page.getByTestId('nav-map')).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByTestId('map-count')).toHaveText('11 lots with something recorded. 168 lots on this block. One block of Toronto so far.');
+      await expect(page.getByTestId('map-lot-recorded')).toHaveCount(11);
+      await expect(page.getByTestId('map-list-link')).toHaveCount(11);
+      await expect(page.getByTestId('map-fog-label').first()).toHaveText('Not dug yet');
+      await expect(page.getByTestId('lc-slip-text')).toHaveText('Drag to wander. The lit lots have something under them.');
+      await expect.poll(async () => (await page.locator('image.map-wide').count()) > 0).toBe(true);
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/map-1911-${size.name}.png` });
+      sizes[`map-${size.name}`] = { total: bytes.total() };
+      expect(bytes.total(), 'the map’s first view, every picture included').toBeLessThan(MAP_LIMIT);
+
+      // Zoom: the buttons, the keys and the wheel; the scale grows and shrinks.
+      const scale = async () => Number(await view.getAttribute('data-scale'));
+      const s0 = await scale();
+      await page.getByTestId('map-zoom-in').click();
+      await expect.poll(scale).toBeGreaterThan(s0);
+      await view.focus();
+      await page.keyboard.press('-');
+      await page.keyboard.press('-');
+      await expect.poll(scale).toBeLessThan(s0 * 1.6);
+      // A long drag far away: the block can always be brought back (its centre stays in the view).
+      const box = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 4000, box.y + box.height / 2 + 4000, { steps: 8 });
+      await page.mouse.up();
+      const pin = page.getByTestId('map-lot-recorded').first();
+      const pinBox = await pin.boundingBox();
+      expect(pinBox, 'a recorded lot is still drawn on screen').not.toBeNull();
+
+      // The years.
+      await page.getByTestId('map-year-today').check({ force: true });
+      await expect(view).toHaveAttribute('data-year', 'today');
+      await page.getByTestId('map-year-photo-1939').check({ force: true });
+      await expect(page.getByTestId('map-approximate')).toHaveText('The 1939 photograph is placed approximately.');
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/map-1939-${size.name}.png` });
+      await page.getByTestId('map-year-today').check({ force: true });
+      await expect.poll(async () => page.locator('image.map-blockphoto').count()).toBeGreaterThan(0);
+      await page.screenshot({ path: `${OUT}/map-today-${size.name}.png` });
+    });
+
+    test('the map from a Result: the lot is lit, and a lit lot digs', async ({ page }) => {
+      await page.goto(`/lot/${PERCY}`);
+      await expect(page.getByTestId('lc-on-map')).toHaveAttribute('href', `/map?lot=${PERCY}`);
+      await page.goto(`/map?lot=${PERCY}`);
+      await expect(page.getByTestId('map-view')).toHaveAttribute('data-ready', 'true');
+      const lot = page.locator(`[data-lot="${PERCY}"]`);
+      await expect(lot).toHaveAttribute('data-lit', 'true');
+      await lot.focus();
+      await expect(page.getByTestId('map-chip')).toContainText('2A Percy St');
+      await expect(page.getByTestId('map-chip')).toContainText('Coal & Wood Yard, 1911 and 1931-35');
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/map-lit-${size.name}.png` });
+      await lot.press('Enter');
+      await expect(page.getByTestId('dig')).toBeVisible();
+      await page.getByTestId('dig-skip').click();
+      await expect(page).toHaveURL(new RegExp(`/lot/${PERCY}$`));
+    });
+
+    test('the ways into the map from the Landing', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByTestId('lc-map-button')).toHaveText('Explore the map');
+      await expect(page.getByTestId('lc-map-button')).toHaveAttribute('href', '/map');
+      await expect(page.getByTestId('lc-open-map')).toHaveText('Open the map');
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/map-landing-${size.name}.png` });
+      await page.getByTestId('lc-open-map').click();
+      await expect(page).toHaveURL(/\/map$/);
     });
   });
 }

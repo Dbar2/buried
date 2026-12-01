@@ -1,0 +1,438 @@
+/* The map, "The block by lantern" (spec 08 requirement 17, session 060). Night, the plans on parchment, fog beyond. */
+
+.map-page {
+  color: var(--parchment);
+  margin: 0 auto;
+  max-width: 1400px;
+  padding: 28px 32px 48px;
+  position: relative;
+}
+
+.map-page > :not(.lc-fog) {
+  position: relative;
+  z-index: 1;
+}
+
+.map-head {
+  max-width: 720px;
+}
+
+.map-title {
+  color: var(--parchment);
+  font-size: 2.25rem;
+  margin: 0 0 6px;
+}
+
+.map-lede {
+  color: var(--parchment);
+  margin: 0 0 12px;
+}
+
+/* The years on soot: parchment marks and text. */
+.map-bar {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 12px;
+}
+
+.map-years {
+  flex: 0 1 36rem;
+  margin-top: 0;
+}
+
+.map-years::before {
+  background: var(--parchment-dim);
+}
+
+.map-years .lc-stop-label {
+  color: var(--parchment-dim);
+}
+
+.map-years .lc-stop[data-checked='true'] .lc-stop-mark {
+  background: var(--lantern);
+  border-color: var(--parchment);
+}
+
+.map-years .lc-stop-mark {
+  border-color: var(--parchment);
+  background: var(--soot);
+}
+
+.map-years .lc-stop[data-checked='true'] .lc-stop-year {
+  border-bottom-color: var(--lantern);
+}
+
+.map-years .lc-stop[data-checked='true'] .lc-stop-label {
+  color: var(--parchment);
+}
+
+.map-years .lc-stop:has(input:focus-visible) {
+  outline-color: var(--lantern);
+}
+
+.map-underneath {
+  border-color: var(--parchment-dim);
+  color: var(--parchment);
+}
+
+.map-underneath[aria-pressed='true'] {
+  border-color: var(--parchment);
+  border-bottom-color: var(--lantern);
+}
+
+.map-view {
+  background: var(--soot);
+  border: 1px solid var(--copper);
+  cursor: grab;
+  height: max(440px, 72vh);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+}
+
+.map-view:active {
+  cursor: grabbing;
+}
+
+.map-view:focus-visible {
+  outline: 2px solid var(--lantern);
+  outline-offset: 2px;
+}
+
+.map-loading {
+  color: var(--parchment-dim);
+  padding: 24px;
+}
+
+.map-content {
+  left: 0;
+  position: absolute;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.map-easing {
+  transition: transform 200ms ease-out;
+}
+
+.map-svg {
+  display: block;
+  left: 0;
+  overflow: visible;
+  position: absolute;
+  top: 0;
+}
+
+.map-ground {
+  fill: var(--soot);
+}
+
+/* Under a plan, today's wider photograph is dimmed and greyed: the plan is the picture. */
+.map-wide-dim {
+  filter: grayscale(1) brightness(0.55);
+  opacity: 0.45;
+}
+
+.map-parchment {
+  fill: var(--parchment);
+}
+
+.map-fog-base {
+  fill: var(--haze);
+  opacity: 0.82;
+}
+
+.map-fog-puff {
+  opacity: 1;
+}
+
+.map-puff-in {
+  stop-color: var(--parchment-dim);
+  stop-opacity: 0.22;
+}
+
+.map-puff-out {
+  stop-color: var(--parchment-dim);
+  stop-opacity: 0;
+}
+
+.map-fog-drift {
+  animation: map-drift 60s ease-in-out infinite alternate;
+}
+
+@keyframes map-drift {
+  from {
+    transform: translate(-60px, 0);
+  }
+
+  to {
+    transform: translate(60px, 20px);
+  }
+}
+
+.map-lot {
+  cursor: pointer;
+}
+
+.map-lot-line {
+  fill: transparent;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-lot-none .map-lot-line {
+  stroke: var(--rule);
+  stroke-width: 1px;
+}
+
+.map-lot-next .map-lot-line {
+  stroke: var(--parchment-dim);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5px;
+}
+
+.map-lot-recorded .map-lot-casing {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linejoin: round;
+  stroke-width: 5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-lot-recorded .map-lot-line {
+  animation: map-pulse 3.2s ease-in-out infinite;
+  fill: color-mix(in srgb, var(--lantern) 18%, transparent);
+  stroke: var(--lantern);
+  stroke-width: 3px;
+}
+
+.map-lot-recorded[data-active='true'] .map-lot-line,
+.map-lot-recorded[data-lit='true'] .map-lot-line,
+.map-lot-recorded:focus-visible .map-lot-line {
+  animation: none;
+  fill: color-mix(in srgb, var(--lantern) 40%, transparent);
+  stroke-width: 4px;
+}
+
+.map-lot:focus {
+  outline: none;
+}
+
+.map-lot-recorded:focus-visible .map-lot-casing {
+  stroke-width: 8px;
+}
+
+@keyframes map-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.map-fog-label {
+  color: var(--parchment-dim);
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  position: absolute;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
+/* A small lantern stands on each lot with something recorded. */
+.map-pin {
+  height: 29px;
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -100%);
+  width: 14px;
+}
+
+.map-chip {
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+  width: max-content;
+  max-width: 260px;
+  z-index: 5;
+}
+
+.map-chip-use {
+  font-style: italic;
+}
+
+.map-zoom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  left: 12px;
+  position: absolute;
+  top: 12px;
+}
+
+.map-zoom button {
+  background: var(--soot);
+  border: 1px solid var(--parchment-dim);
+  border-radius: 2px;
+  color: var(--parchment);
+  cursor: pointer;
+  font-size: 1.375rem;
+  height: 44px;
+  line-height: 1;
+  width: 44px;
+}
+
+.map-zoom button:focus-visible {
+  outline: 2px solid var(--lantern);
+  outline-offset: 2px;
+}
+
+.map-note {
+  bottom: 12px;
+  left: 12px;
+}
+
+.map-stage {
+  position: relative;
+}
+
+/* The paper card: the count, the line styles, and what fog means. */
+.map-card {
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  bottom: 12px;
+  font-size: 0.9375rem;
+  max-width: 300px;
+  padding: 10px 14px;
+  position: absolute;
+  right: 12px;
+}
+
+.map-count {
+  margin: 0 0 8px;
+}
+
+.map-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.map-legend li {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.map-legend svg {
+  flex: none;
+}
+
+.map-legend-recorded-casing {
+  stroke: var(--ink);
+  stroke-width: 6px;
+}
+
+.map-legend-recorded {
+  stroke: var(--lantern);
+  stroke-width: 3px;
+}
+
+.map-legend-next {
+  stroke: var(--ink-soft);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5px;
+}
+
+.map-legend-none {
+  stroke: var(--rule);
+  stroke-width: 1px;
+}
+
+.map-legend-fog {
+  background: var(--haze);
+  border: 1px solid var(--rule);
+  display: inline-block;
+  flex: none;
+  height: 12px;
+  width: 34px;
+}
+
+.map-lens {
+  z-index: 4;
+}
+
+.map-lens-inner {
+  left: -3px;
+  position: absolute;
+  top: -3px;
+}
+
+.map-list {
+  margin-top: 24px;
+  max-width: 720px;
+}
+
+.map-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.map-list li {
+  border-bottom: 1px solid var(--copper);
+  padding: 10px 0;
+}
+
+.map-list a {
+  color: var(--parchment);
+}
+
+.map-list-use {
+  color: var(--parchment-dim);
+}
+
+@media (max-width: 719px) {
+  .map-page {
+    padding: 18px 12px 40px;
+  }
+
+  .map-title {
+    font-size: 1.75rem;
+  }
+
+  .map-view {
+    height: 64vh;
+  }
+
+  .map-card {
+    border-left: 0;
+    border-right: 0;
+    bottom: auto;
+    left: auto;
+    margin-top: 0;
+    max-width: none;
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-page *,
+  .map-easing {
+    animation: none !important;
+    transition: none !important;
+  }
+}

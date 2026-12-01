@@ -266,6 +266,9 @@ function Body({ check, data, afterPaint, planReady, onLensUsed, onPlanReady }: {
             <a className="lc-linkbutton" href="/#dig" data-testid="lc-another">
               {copy.ACTIONS.another}
             </a>
+            <a className="lc-linkbutton" href={`/map?lot=${encodeURIComponent(check.lotId)}`} data-testid="lc-on-map">
+              {copy.ACTIONS.onMap}
+            </a>
             {copied ? (
               <p role="status" className="lc-small">
                 {copy.ACTIONS.copied}

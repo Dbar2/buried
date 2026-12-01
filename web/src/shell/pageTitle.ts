@@ -15,12 +15,16 @@ export const BLOCK_DESCRIPTION = 'Raise the past over one Toronto block, then cl
 export const LANDING_TITLE = 'Buried: what is buried under your address?';
 export const LANDING_DESCRIPTION = 'Type an address and dig down through old fire-insurance plans to see what stood on that land. A lot check for one block of Toronto, built with Kiro.';
 
-export type PageName = 'block' | 'landing' | 'lot' | 'how' | 'place' | 'report' | 'studio' | 'sources' | 'explorer';
+export type PageName = 'block' | 'landing' | 'lot' | 'how' | 'map' | 'place' | 'report' | 'studio' | 'sources' | 'explorer';
+
+/** The map's title (session 060, requirement 17.1). */
+export const MAP_TITLE = 'The block by lantern';
 
 /** The text before " · Buried" for each page; a lot or a report is named by its address when it has one.
  *  `landing` is the lot check's front page at `/`; `block` is the raised 3D block at `/block`. */
 const LABELS: Record<Exclude<PageName, 'block' | 'landing' | 'lot' | 'place' | 'report'>, string> = {
   how: 'How it works',
+  map: MAP_TITLE,
   studio: 'Studio',
   sources: 'Sources',
   explorer: 'Explorer',
@@ -83,6 +87,8 @@ export function descriptionFor(page: PageName, address: string | null = null): s
       return LANDING_DESCRIPTION;
     case 'how':
       return 'How Buried reads an old fire insurance plan: four steps from the scan to a lot check, and what Kiro did to build it.';
+    case 'map':
+      return 'Wander one Toronto block on its old fire-insurance plans, 1911 and 1931-35, and dig where something is recorded.';
     case 'lot':
     case 'place':
     case 'report':

@@ -175,6 +175,13 @@ invent commands; when one is added, record it here.
     which writes `e2e/output/years-*.png` (the lens over a plan and over Today, on desktop and by touch; the watchman on the Landing, the Result and the unknown-route
     page; the ledger message; the phone suggestion list). `photos.spec.ts` now covers the row of years. It waits 12 s once, for the watchman's idle line. Any path
     nothing serves, with no query, is the watchman's page (`routeFor` gives `notfound`).
+    Session 060 (the map, the dig by hand, sound, the outlines, the mark): the same config runs `e2e/session060.spec.ts`
+    (`npx playwright test -c playwright.lotcheck.config.ts session060`), which writes `e2e/output/map-*.png`, `dig-*.png`,
+    `outlines-*.png`, `mark-*.png` and `map-sizes.json` (the map's first view, limit 4.5 MB). The map is `/map`
+    (`/map?lot=<id>` centres on a lot and lights it). `npm run gen:map-lots` writes `public/lotcheck/map-lots.json` (the
+    block's lots and those next to a recorded site, from the lot check of every lot; commit it, and rerun it when the
+    evidence changes: a test compares it with a fresh run). Test hooks: `window.__buriedSounds` (the sounds asked for)
+    and `window.__buriedSoundPlay = true` (let them play), both only under `navigator.webdriver`.
   - Block page, the first visit (spec 06, sessions 042 to 045), from `web/` after `npm run build`:
     `npx playwright test -c playwright.blockflat.config.ts` (no WebGL; port 4175; no Unity build
     needed) and `npx playwright test -c playwright.block.config.ts` (the `@unity` specs, against

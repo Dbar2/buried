@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AERIAL_DIR, IMAGINED_DIR, parseImagined, parsePhotos } from './photos';
+import { AERIAL_DIR, IMAGINED_DIR, parseContext, parseImagined, parsePhotos } from './photos';
 import type { ImaginedView, Photo } from './photos';
 
 export type Pictures = { status: 'pending' | 'ready' | 'failed'; photos: Photo[]; views: ImaginedView[]; how: string };
@@ -13,7 +13,14 @@ async function getJson(url: string): Promise<unknown> {
 }
 
 let photosOnce: Promise<Photo[]> | null = null;
+let contextOnce: Promise<Photo[]> | null = null;
 let imaginedOnce: Promise<{ views: ImaginedView[]; how: string }> | null = null;
+
+/** The map's wider photographs, from the same index (session 060). Read only by the map. */
+export function loadContext(): Promise<Photo[]> {
+  contextOnce ??= getJson(`${AERIAL_DIR}/aerial.json`).then(parseContext, () => []);
+  return contextOnce;
+}
 
 /** The photograph index: about 2 KB. Read once. A failure is an empty list, never an error on screen. */
 export function loadPhotos(): Promise<Photo[]> {

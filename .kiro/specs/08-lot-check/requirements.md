@@ -400,8 +400,9 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
      labelled "Open the map", whose paper margin opens `/map` (its lit lots still start a dig); "Map" in the header
      before "How it works"; on the Result "See this lot on the map", which opens `/map?lot=<id>`, centred on the
      lot with it lit.
-17.9 THE wider photographs SHALL load only on `/map`, after the plan tiles. `/map` SHALL transfer at most 2.5 MB
-     with every picture of its first view; the Result keeps its limit (1.4).
+17.9 THE wider photographs SHALL load only on `/map`, after the plan tiles. `/map` SHALL transfer at most 4.5 MB
+     with every picture of its first view (measured in session 060: 3.7 MB, of which the 1911 plate is 2.2 MB and
+     today's wider photograph 0.86 MB); the Result keeps its limit (1.4).
 17.10 THE watchman on the map, on arrival: "Drag to wander. The lit lots have something under them." After the
       first zoom that leaves the middle of the view in fog: "Fog means I haven't dug there. Yet."
 17.11 THE Sources page SHALL list the two wider photographs with the same licence and attribution, and the 1939

@@ -124,6 +124,7 @@ export const ACTIONS = {
   copied: 'Link copied.',
   block: 'See this block in 3D',
   another: 'Dig another address',
+  onMap: 'See this lot on the map',
 } as const;
 
 export const LANDING = {
@@ -134,6 +135,9 @@ export const LANDING = {
   fieldLabel: 'Address',
   placeholder: 'Type an address, e.g. 2A Percy St',
   random: 'or dig somewhere at random',
+  /** Session 060: the ways into the map. */
+  map: 'Explore the map',
+  openMap: 'Open the map',
 } as const;
 
 /** The address list under the field (requirement 8). */

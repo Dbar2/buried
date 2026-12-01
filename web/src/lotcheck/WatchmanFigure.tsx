@@ -49,6 +49,8 @@ function controlRects(own: Element | null): Rect[] {
   const out: Rect[] = [];
   for (const el of Array.from(document.querySelectorAll(CONTROLS))) {
     if (own?.contains(el)) continue;
+    // A large pan-and-zoom view (the map) is not a control the slip must step over; it would push the slip off the page.
+    if (el.closest('[data-watchman-ignore]')) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > window.innerHeight) continue;
     out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
@@ -65,7 +67,7 @@ function controlRects(own: Element | null): Rect[] {
  * again. On a phone the slip is never over the instruction line or the picture: it sits above them, or is not shown. He is hidden in print (CSS). With no `line` he is not
  * drawn, and he is not drawn once dismissed.
  */
-export function Watchman({ line, action }: { line: string | null; action?: ReactNode }) {
+export function Watchman({ line, action, noLift = false }: { line: string | null; action?: ReactNode; noLift?: boolean }) {
   const [gone, send] = useWatchmanDismissed();
   const root = useRef<HTMLElement>(null);
   const slip = useRef<HTMLDivElement>(null);
@@ -107,7 +109,7 @@ export function Watchman({ line, action }: { line: string | null; action?: React
 
   const measure = useCallback(() => {
     const el = slip.current;
-    if (!el) return;
+    if (!el || noLift) return;
     const r = el.getBoundingClientRect();
     // The slip as it would sit without any lift.
     const rest: Rect = { left: r.left, right: r.right, top: r.top + lift.current, bottom: r.bottom + lift.current };
@@ -119,7 +121,7 @@ export function Watchman({ line, action }: { line: string | null; action?: React
       setLifted(next);
     }
     setBlocked(phone && rest.top - next < HEADER_PX);
-  }, []);
+  }, [noLift]);
 
   // The slip's place, and whether it is shown, are decided when it opens and on a resize, never during a scroll
   // (session 060: re-measuring on every scroll made it jump and flicker as controls passed under it). One more

@@ -11,6 +11,8 @@ const Explorer = lazy(() => import('./explorer/Explorer').then((m) => ({ default
 const LandingPage = lazy(() => import('./lotcheck/LandingPage').then((m) => ({ default: m.LandingPage })));
 const LotPage = lazy(() => import('./lotcheck/LotPage').then((m) => ({ default: m.LotPage })));
 const HowPage = lazy(() => import('./lotcheck/HowPage').then((m) => ({ default: m.HowPage })));
+// The map (session 060): no WebGL, no Explorer, no Unity.
+const MapPage = lazy(() => import('./lotcheck/MapPage').then((m) => ({ default: m.MapPage })));
 const NotFoundPage = lazy(() => import('./lotcheck/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 // The Block page placeholder does not load the Explorer, the bridge or Unity.
 const BlockPage = lazy(() => import('./block/BlockPage').then((m) => ({ default: m.BlockPage })));
@@ -62,6 +64,18 @@ export function App() {
           <div className="page-scroll lotcheck-scroll">
             <Suspense fallback={<Loading text="Loading." />}>
               <HowPage />
+            </Suspense>
+          </div>
+        </div>
+      );
+    case 'map':
+      return (
+        <div className="page lotcheck-page">
+          <SetPageTitle page="map" />
+          <Header current="map" />
+          <div className="page-scroll lotcheck-scroll">
+            <Suspense fallback={<Loading text="Loading the map." />}>
+              <MapPage />
             </Suspense>
           </div>
         </div>

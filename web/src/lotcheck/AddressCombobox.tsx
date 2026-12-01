@@ -1,5 +1,5 @@
 import { forwardRef, useId, useMemo, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import * as copy from './copy';
 import { defaultSuggestions, suggest } from './suggest';
 import type { AddressBook, Suggestion } from './suggest';
@@ -15,6 +15,8 @@ export type AddressComboboxProps = {
   /** Said under the field: "Not reconstructed yet." */
   message: string | null;
   onEdit: () => void;
+  /** Shown after the "Dig" button: the Landing's "Explore the map" (session 060). */
+  after?: ReactNode;
 };
 
 /**
@@ -24,7 +26,7 @@ export type AddressComboboxProps = {
  * chooses, Escape closes. The list is plain paper rows; a dot and the words "something recorded" mark a lot
  * whose plans letter a use.
  */
-export const AddressCombobox = forwardRef<HTMLInputElement, AddressComboboxProps>(function AddressCombobox({ book, onChoose, message, onEdit }, ref) {
+export const AddressCombobox = forwardRef<HTMLInputElement, AddressComboboxProps>(function AddressCombobox({ book, onChoose, message, onEdit, after }, ref) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -204,6 +206,7 @@ export const AddressCombobox = forwardRef<HTMLInputElement, AddressComboboxProps
       >
         <span className="lc-dig-label">{copy.LANDING.button}</span>
       </button>
+      {after}
     </form>
   );
 });

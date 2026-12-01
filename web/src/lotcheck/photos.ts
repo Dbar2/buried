@@ -72,8 +72,18 @@ function boundsOf(v: unknown): Bounds | null {
 
 export function parsePhotos(raw: unknown): Photo[] {
   if (!isRec(raw) || !Array.isArray(raw['photos'])) return [];
+  return parsePhotoList(raw['photos']);
+}
+
+/** The map's wider photographs (session 060): the index's `context` list, read the same way. For looking, never evidence. */
+export function parseContext(raw: unknown): Photo[] {
+  if (!isRec(raw) || !Array.isArray(raw['context'])) return [];
+  return parsePhotoList(raw['context']);
+}
+
+function parsePhotoList(list: readonly unknown[]): Photo[] {
   const out: Photo[] = [];
-  for (const p of raw['photos']) {
+  for (const p of list) {
     if (!isRec(p)) continue;
     const id = str(p['id']);
     const file = str(p['file']);
@@ -91,7 +101,8 @@ export function parsePhotos(raw: unknown): Photo[] {
       bounds,
       widthPx,
       heightPx,
-      approximate: p['approximate'] === true,
+      // The City's historic photographs are not orthorectified (sources.md): one from its historic service is placed approximately.
+      approximate: p['approximate'] === true || /cot_historic_/.test(str(p['source_url']) ?? ''),
       licence: str(p['licence']) ?? '',
       attribution: str(p['attribution']) ?? '',
       dataset: str(p['dataset']) ?? '',

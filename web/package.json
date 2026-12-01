@@ -23,7 +23,8 @@
     "gen:still-scene": "tsx scripts/genStillScene.ts",
     "gen:social-card": "tsx scripts/renderSocialCard.ts",
     "gen:landing-plan": "tsx scripts/genLandingPlan.ts",
-    "gen:how-pictures": "tsx scripts/genHowPictures.ts"
+    "gen:how-pictures": "tsx scripts/genHowPictures.ts",
+    "gen:map-lots": "tsx scripts/genMapLots.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0",

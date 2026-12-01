@@ -192,6 +192,11 @@ export function LandingPage() {
             setMessage(null);
             setTyped(true);
           }}
+          after={
+            <a className="lc-mapbutton" href="/map" data-testid="lc-map-button">
+              {copy.LANDING.map}
+            </a>
+          }
         />
         <button type="button" className="lc-linkbutton lc-random" onClick={random} data-testid="lc-random" hidden={!book || defaultSuggestions(book, 1).length === 0}>
           {copy.LANDING.random}
@@ -203,7 +208,15 @@ export function LandingPage() {
         ) : null}
       </div>
       <figure className="lc-map" data-testid="lc-plan">
-        <div className="lc-paper">
+        {/* The paper's margin opens the map; its lit lots still start a dig (session 060, requirement 17.8). */}
+        <div
+          className="lc-paper"
+          onClick={(e) => {
+            if (e.target instanceof Element && e.target.closest('a, button')) return;
+            window.location.assign('/map');
+          }}
+          data-testid="lc-paper"
+        >
           <div className="lc-plan-box" ref={box} onPointerMove={follow} onPointerLeave={() => pool.current && (pool.current.style.opacity = '0')}>
             {picture ? (
               <svg
@@ -263,6 +276,9 @@ export function LandingPage() {
             ) : null}
             {picture ? <p className="lc-sheet-no mono">Sheet {sheetOf}</p> : null}
           </div>
+          <a className="lc-open-map" href="/map" data-testid="lc-open-map">
+            {copy.LANDING.openMap}
+          </a>
         </div>
         <div className="lc-lantern-clip" aria-hidden="true">
           <div className="lc-lantern-pool" />

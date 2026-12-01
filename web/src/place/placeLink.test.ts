@@ -23,6 +23,8 @@ describe('routeFor', () => {
 
   it('opens the How page at /how', () => {
     expect(routeFor('/how', '')).toBe('how');
+    expect(routeFor('/map', '')).toBe('map');
+    expect(routeFor('/map', '?lot=5451729')).toBe('map');
     expect(routeFor('/how/', '')).toBe('how');
   });
 

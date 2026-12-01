@@ -22,7 +22,7 @@ export function lotLink(lotId: string): string {
  *  - `notfound` (session 057): a path nothing serves, with no query (`/walk` is parked and is one of them). The
  *    watchman's page. With a query such a path is still the Explorer, as before.
  */
-export type Route = 'landing' | 'lot' | 'how' | 'block' | 'report' | 'studio' | 'sources' | 'explorer' | 'notfound';
+export type Route = 'landing' | 'lot' | 'how' | 'map' | 'block' | 'report' | 'studio' | 'sources' | 'explorer' | 'notfound';
 
 /** `/find/<slug>`: one path segment after `find`, no more. */
 const FIND_PATH = /^\/find\/[^/]+$/;
@@ -58,6 +58,7 @@ export function routeFor(pathname: string, search: string): Route {
   if (path === '/place') return new URLSearchParams(search).get('lot') ? 'lot' : 'landing';
   if (LOT_PATH.test(path)) return 'lot';
   if (path === '/how') return 'how';
+  if (path === '/map') return 'map';
   if (path === '/block') return 'block';
   if (path === '/report') return 'report';
   if (path === '/studio') return 'studio';

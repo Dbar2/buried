@@ -6,7 +6,7 @@ import { parseContract, parseSourceRegistry, sourceYearsText } from '../evidence
 import type { Source, TileSidecar } from '../evidence';
 import { streetCaption } from '../lotcheck/photos';
 import type { ImaginedView, Photo } from '../lotcheck/photos';
-import { loadImagined, loadPhotos } from '../lotcheck/usePictures';
+import { loadContext, loadImagined, loadPhotos } from '../lotcheck/usePictures';
 import './sources.css';
 
 /** Years as a source states them: "1911 to 1914", "1935", or "up to 2026" for a dataset. */
@@ -30,7 +30,12 @@ export type SourcesData = {
   photos?: Photo[];
   /** The imagined views, from `lotcheck/imagined/imagined.json`. */
   imagined?: { views: ImaginedView[]; how: string };
+  /** The map's wider photographs (session 060), from the same index's `context` list. Not registry sources. */
+  context?: Photo[];
 };
+
+const CONTEXT_INTRO =
+  'The map (/map) lays the plans over two wider photographs of the neighbourhood from the City of Toronto, 1.6 km across at 1 m per pixel. They are for looking, never for measuring, and no finding, tag or class of lot on this site is taken from them.';
 
 /** Reads the registry and the tile sidecars from the site's own `data/` files. Nothing else. */
 export async function loadSourcesData(fetchText: FetchText): Promise<SourcesData> {
@@ -222,6 +227,15 @@ export function SourcesView({ data }: { data: SourcesData }) {
           ))}
         </section>
       ) : null}
+      {data.context && data.context.length > 0 ? (
+        <section aria-labelledby="sources-context" data-testid="sources-context">
+          <h2 id="sources-context">Wider photographs for the map</h2>
+          <p>{CONTEXT_INTRO}</p>
+          {[...data.context].reverse().map((p) => (
+            <AerialEntry key={p.id} photo={p} />
+          ))}
+        </section>
+      ) : null}
       {data.imagined && data.imagined.views.length > 0 ? (
         <section aria-labelledby="sources-imagined" data-testid="sources-imagined">
           <h2 id="sources-imagined">Imagined views</h2>
@@ -255,8 +269,8 @@ export function SourcesPage() {
     loadSourcesData(browserFetchText)
       .then(async (data) => {
         // The photographs and imagined views are small index files under /lotcheck/. A missing one leaves its section out.
-        const [photos, imagined] = await Promise.all([loadPhotos(), loadImagined()]);
-        if (!cancelled) setState({ status: 'ready', data: { ...data, photos, imagined } });
+        const [photos, imagined, context] = await Promise.all([loadPhotos(), loadImagined(), loadContext()]);
+        if (!cancelled) setState({ status: 'ready', data: { ...data, photos, imagined, context } });
       })
       .catch((error: unknown) => {
         if (!cancelled) setState({ status: 'error', message: error instanceof Error ? error.message : String(error) });

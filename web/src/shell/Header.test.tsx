@@ -5,16 +5,19 @@ import { describe, expect, it } from 'vitest';
 import { Header } from './Header';
 
 describe('Header', () => {
-  it('holds the mark, the wordmark (a link to /), "How it works" and "Sources", and no other link', () => {
+  it('holds the mark, the wordmark (a link to /), "Map" (session 060), "How it works" and "Sources", and no other link', () => {
     const html = renderToStaticMarkup(<Header current="block" />);
     expect(html).toContain('data-testid="mark"');
     expect(html).toContain('<span>Buried</span>');
     expect(html).toMatch(/<a class="wordmark" href="\/"/);
+    expect(html).toContain('href="/map"');
+    expect(html).toContain('>Map</a>');
+    expect(html.indexOf('href="/map"')).toBeLessThan(html.indexOf('href="/how"'));
     expect(html).toContain('href="/how"');
     expect(html).toContain('>How it works</a>');
     expect(html).toContain('href="/sources"');
     expect(html).toContain('>Sources</a>');
-    expect(html.match(/<a /g)).toHaveLength(3);
+    expect(html.match(/<a /g)).toHaveLength(4);
     expect(html).not.toContain('href="/studio"');
     expect(html).not.toContain('href="/explorer"');
     expect(html).not.toContain('href="/walk"');
