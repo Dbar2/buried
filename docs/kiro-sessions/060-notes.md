@@ -100,3 +100,59 @@ Builder session, from `060-map-dig-sound-logo.md`. Seven commits, one per part, 
 - `digTimeline.ts`'s timing (`stateAt`, `holdTime`, `skipTo`, `MAX_TOTAL_MS`, `GROUND_MS` and the rest): only its
   tests use them now; the overlay uses `buildDigTimeline` for the marks and slips and `digDepth.ts` for movement.
 - `@keyframes dg-sway` in `web/src/styles/night.css` (the old looping sway).
+
+## Session 061
+
+Builder session, from `061-map-punch-list.md`. All eight items are done. Spec 08 has a new section, "Changes after the
+map (session 061)": 1.6, 14.9, 17.13 to 17.17, 18.7 and 18.8. The browser tests are in `web/e2e/session061.spec.ts`,
+which `playwright.lotcheck.config.ts` now runs.
+
+1. **Opening view.** The frame now runs from under the years to 24 px above the window's bottom (at least 520 px; on a
+   phone at least 60 per cent of the window). It is measured again once the years row is drawn. At the opening view
+   the plans' block (the bounding box of the plates' map areas, not of the 168 lots, which spill past the plates)
+   fills 80 per cent of the free room, centred in the part of the frame the count card leaves clear. The card stays
+   at the lower right on a wide window, because the watchman holds the lower left. On a phone the card sits under
+   the map, folded to its count, with a "Show the key" button. Pure helpers are in `mapView.ts` (`openingView`,
+   `boxInView`, `frameHeight`, `isDoubleTap`, `hitRadius`).
+2. **Crossfade.** The last year's pictures sit above the new ones and fade out over 400 ms. Lot lines stay on top.
+   Under reduced motion the change is a cut.
+3. **Touch lens.** A press held 250 ms with less than 6 px of movement shows the lens, which follows the finger until
+   release. A move larger than that before 250 ms pans. The release after a hold does not open the lot under the
+   finger, and a long press does not open the browser's menu. On a phone the instruction line ends "Press and hold for
+   the lantern."
+4. **Double click or tap, "Back to the block".** Both zoom in 1.6 times about the point. The button shows whenever the
+   block is not wholly in view and returns to the opening view. On a lit lot the first click or tap already starts
+   the dig, so the zoom only works off the lit lots. Items 3 and 4 went into one commit because they share the pointer
+   handlers.
+5. **Sound.** `web/src/shell/navigate.ts` moves between the Landing, the map and the Result in place with
+   `history.pushState`, both at the end of the dig and on plain link clicks (a document click handler in `App.tsx`).
+   Each location gets a fresh, keyed page tree. Scroll goes back to the top, and focus moves to the new page's `h1`
+   unless the page moves it itself (the Landing's field after "Dig another address"). Back works, and so does a reload
+   on any URL. Every other route is still a full load. `sound.ts` stores `buried.pressed` in `sessionStorage` on the
+   first press. On a fresh load with that flag it tries the sound and waits 120 ms to see whether the audio starts. If
+   it does not start, the sound is queued and plays on a press within 1.5 s, and is dropped after that. The ghost
+   sounds once per page (path and query), not once per load. Pointing at a lit lot on the map plays `paper`, at most
+   once per 600 ms.
+6. **Slip on scroll.** On the Result a scroll of more than 200 px from where the slip opened folds it. The ghost stays.
+   Departure: the fold is its own event (`scroll` in `slipReduce`), which does not hold back the next line. The full
+   run showed why: with the phone's "use" fold, the lens's line ("That's today, showing through.") never appeared,
+   because a hover scrolls the frame into view first. A new line therefore unfolds the slip again.
+7. **Fog line test.** The map is panned with the arrow keys so the block moves off to one side, then zoomed with "+".
+   The test checks that the line becomes "Fog means I haven't dug there. Yet." and saves `map-fog-*.png`.
+8. **Hit areas and chip.** A lit lot smaller than 44 px on screen gets an invisible circle 44 px across at its
+   centre, at any zoom. The chip now has a third line, "Click to dig here".
+
+Found in the full run and fixed: at the phone's opening view none of the fixed "Not dug yet" labels was in the frame
+(they sit 120 m outside the block). When none is on screen, one more label goes on a spot of the view that is checked
+to be outside the plans' map areas.
+
+Still open:
+- The queued sound is unit-tested with a fake audio context but has not been heard in a real browser. Tests record
+  requests and play nothing.
+- The 80 per cent figure is measured on the bounding box of the map areas. The plates are slanted, so the drawn block
+  looks a little smaller than that box.
+- A double tap on a lit lot digs, because its first tap already does.
+
+Test counts: `npm --prefix web test` 148 files, 1,324 passed, 1 todo (the lot check and shell files were rerun after
+the last fix: 221 passed). Typecheck and build are clean. `npx playwright test -c playwright.lotcheck.config.ts`:
+113 tests, 109 passed, 4 skipped by design. The whole run was repeated after the last fix.
