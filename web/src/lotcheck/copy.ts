@@ -137,7 +137,6 @@ export const LANDING = {
   random: 'or dig somewhere at random',
   /** Session 060: the ways into the map. */
   map: 'Explore the map',
-  openMap: 'Open the map',
 } as const;
 
 /** The address list under the field (requirement 8). */

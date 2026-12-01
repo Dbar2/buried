@@ -2020,28 +2020,9 @@
   border-color: var(--parchment);
 }
 
-/* The label on the Landing's plan picture: its margin opens the map. */
+/* The Landing's plan picture: its margin opens the map ("Explore the map" is the labelled way in). */
 .lc-paper {
   cursor: pointer;
-}
-
-.lc-open-map {
-  background: var(--parchment);
-  border: 1px solid var(--ink);
-  color: var(--ink);
-  font-family: var(--font-heading);
-  font-style: italic;
-  padding: 4px 12px;
-  position: absolute;
-  right: 18px;
-  text-decoration: none;
-  top: 14px;
-  z-index: 3;
-}
-
-.lc-open-map:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
 }
 
 @media (max-width: 719px) {

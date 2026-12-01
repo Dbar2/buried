@@ -484,3 +484,6 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
       way by itself. This is the one thing that advances without the visitor.
 16.12 [PBT, session 062] For any sequence of non-negative wheel deltas whose sum is at least the full travel, the
       final state is the bottom (`atBottom`).
+17.18 (Session 062, amends 17.8.) THE Landing's plan picture SHALL carry no "Open the map" label: it sat under the
+      lantern and read as a blank chip. "Explore the map" beside "Dig" is the labelled way in; the paper's margin
+      still opens `/map`.

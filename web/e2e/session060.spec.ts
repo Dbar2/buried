@@ -334,10 +334,12 @@ for (const size of SIZES) {
       await page.goto('/');
       await expect(page.getByTestId('lc-map-button')).toHaveText('Explore the map');
       await expect(page.getByTestId('lc-map-button')).toHaveAttribute('href', '/map');
-      await expect(page.getByTestId('lc-open-map')).toHaveText('Open the map');
+      // Session 062: the "Open the map" chip on the paper is gone (it sat under the lantern, unreadable); the
+      // paper's margin still opens the map.
+      await expect(page.getByTestId('lc-open-map')).toHaveCount(0);
       await finite(page);
       await page.screenshot({ path: `${OUT}/map-landing-${size.name}.png` });
-      await page.getByTestId('lc-open-map').click();
+      await page.getByTestId('lc-paper').click({ position: { x: 16, y: 16 } });
       await expect(page).toHaveURL(/\/map$/);
     });
   });

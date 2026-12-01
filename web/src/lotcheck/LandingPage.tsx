@@ -277,9 +277,6 @@ export function LandingPage() {
             ) : null}
             {picture ? <p className="lc-sheet-no mono">Sheet {sheetOf}</p> : null}
           </div>
-          <a className="lc-open-map" href="/map" data-testid="lc-open-map">
-            {copy.LANDING.openMap}
-          </a>
         </div>
         <div className="lc-lantern-clip" aria-hidden="true">
           <div className="lc-lantern-pool" />
