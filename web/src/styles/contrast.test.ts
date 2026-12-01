@@ -91,7 +91,7 @@ describe('the lot check styles use no pair design.md forbids (spec 08 task 7)', 
     // Session 057: the lantern lens's rim and glow; the lantern flare of a press on "Dig" and on a lit lot.
     // Session 060: the mark's flame (the mark's lines are now parchment); the dig rail's lantern mark and its focus ring on soot.
     expect([...new Set(uses('lantern'))].sort()).toEqual(
-      ['.dg-glow', '.dg-mark-button:focus-visible', '.dg-rail-lantern', '.lc-button', '.lc-dig-button::after', '.lc-dot', '.lc-field:focus', '.lc-lantern-pool', '.lc-lens-disc', '.lc-light', '.lc-lot-fill', '.lc-lot-flare', '.lc-lot-line', '.lc-outline', '.lc-pool', '.lotcheck-page .wordmark .mark .mark-flame', '.lotcheck-scroll :focus-visible'].sort(),
+      ['.dg-glow', '.dg-mark-button:focus-visible', '.dg-rail-lantern', '.dg-see:focus-visible', '.lc-button', '.lc-dig-button::after', '.lc-dot', '.lc-field:focus', '.lc-lantern-pool', '.lc-lens-disc', '.lc-light', '.lc-lot-fill', '.lc-lot-flare', '.lc-lot-line', '.lc-outline', '.lc-pool', '.lotcheck-page .wordmark .mark .mark-flame', '.lotcheck-scroll :focus-visible'].sort(),
     );
     expect(uses('copper').sort()).toEqual(['.lotcheck-scroll .lc-cross::before, .lotcheck-scroll .lc-cross::after']);
   });
