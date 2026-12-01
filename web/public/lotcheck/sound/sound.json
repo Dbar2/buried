@@ -1,0 +1,29 @@
+{
+ "note": "Sound effects generated with ElevenLabs on 2026-12-01. Decoration only.",
+ "files": {
+  "rope.mp3": {
+   "what": "Rope creaking while the lantern is lowered (loop)",
+   "seconds": 4.0
+  },
+  "thud.mp3": {
+   "what": "The spade hits something",
+   "seconds": 1.0
+  },
+  "stamp.mp3": {
+   "what": "The rubber stamp lands",
+   "seconds": 0.8
+  },
+  "paper.mp3": {
+   "what": "A paper slip is set down",
+   "seconds": 0.48
+  },
+  "ghost.mp3": {
+   "what": "The watchman appears",
+   "seconds": 1.0
+  },
+  "flare.mp3": {
+   "what": "The lantern flares when a dig starts",
+   "seconds": 1.0
+  }
+ }
+}
