@@ -432,3 +432,12 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
 19.2 IT SHALL read at 16 px (favicon), 28 px (header) and 96 px. It SHALL be used in the header, the loading mark,
      the favicon and the social card if the card carries the mark. Its source is `web/src/shell/BuriedMark.tsx`;
      a plain SVG copy is `docs/brand/buried-mark.svg`.
+
+## Changes after the map (session 061)
+
+17.13 THE map's frame SHALL run from under the years to about 24 px above the window's bottom edge, at least
+      520 px tall (on a phone at least 60 per cent of the window's height). IT SHALL open with the plans' block
+      (the bounding box of the plates' map areas) filling about 80 per cent of the room it has, centred in the
+      part of the frame the count card does not cover. THE count card SHALL NOT cover the block at the opening view;
+      on a phone it sits under the map, folded to its count line, with a "Show the key" button that unfolds it.
+      (Extends 17.6, whose card "at a corner" is the lower right on a wide window.)

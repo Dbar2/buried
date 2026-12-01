@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { clampView, contentToWorld, fitView, frameOf, limitsFor, MAX_SCALE, tileMatrix, toMap, toScreen, worldToContent, zoomAbout } from './mapView';
+import { boxInView, boxOnScreen, clampView, contentToWorld, fitView, frameHeight, frameOf, hitRadius, isDoubleTap, limitsFor, MAX_SCALE, MIN_HIT_PX, OPENING_FILL, openingView, panBy, tileMatrix, toMap, toScreen, worldToContent, zoomAbout } from './mapView';
 import type { Box, View } from './mapView';
 
 const close = (a: number, b: number, tol = 1e-6) => expect(Math.abs(a - b)).toBeLessThanOrEqual(tol * Math.max(1, Math.abs(a), Math.abs(b)));
@@ -73,5 +73,55 @@ describe('the map view (P21)', () => {
     close(at(2000, 0)[1] as number, tr[1]);
     close(at(0, 2000)[0] as number, bl[0]);
     close(at(0, 2000)[1] as number, bl[1]);
+  });
+});
+
+describe('the opening view, the frame and the touch rules (session 061)', () => {
+  const l = { min: 0.05, max: MAX_SCALE };
+  it('the block fills about 80 per cent of its room, centred clear of the reserved strip', () => {
+    fc.assert(
+      fc.property(sizeArb, fc.integer({ min: 0, max: 150 }), (size, reserve) => {
+        const v = openingView(size, BLOCK, l, reserve);
+        const s = boxOnScreen(v, BLOCK);
+        const room = { width: size.width - reserve, height: size.height };
+        const fillW = (s.maxX - s.minX) / room.width;
+        const fillH = (s.maxY - s.minY) / room.height;
+        if (v.scale > l.min && v.scale < l.max) close(Math.max(fillW, fillH), OPENING_FILL, 1e-9);
+        expect(s.maxX).toBeLessThanOrEqual(room.width + 1e-6);
+        expect(boxInView(v, size, BLOCK)).toBe(true);
+      }),
+    );
+  });
+
+  it('a view that leaves part of the block off screen is not "in view"', () => {
+    const v = openingView({ width: 1000, height: 600 }, BLOCK, l);
+    expect(boxInView(panBy(v, 400, 0), { width: 1000, height: 600 }, BLOCK)).toBe(false);
+    expect(boxInView(zoomAbout(v, [500, 300], 3, l), { width: 1000, height: 600 }, BLOCK)).toBe(false);
+  });
+
+  it('the frame reaches 24 px above the bottom, with a floor of 520 px, or 60 per cent of a phone', () => {
+    expect(frameHeight(900, 300, false)).toBe(576);
+    expect(frameHeight(700, 300, false)).toBe(520);
+    expect(frameHeight(844, 400, true)).toBe(506);
+    expect(frameHeight(844, 200, true)).toBe(620);
+  });
+
+  it('a double tap is two taps close in time and place', () => {
+    expect(isDoubleTap(null, { t: 100, p: [0, 0] })).toBe(false);
+    expect(isDoubleTap({ t: 0, p: [0, 0] }, { t: 250, p: [10, 10] })).toBe(true);
+    expect(isDoubleTap({ t: 0, p: [0, 0] }, { t: 400, p: [0, 0] })).toBe(false);
+    expect(isDoubleTap({ t: 0, p: [0, 0] }, { t: 100, p: [50, 0] })).toBe(false);
+  });
+
+  it('a lot smaller than 44 px on screen gets a target 44 px across; a larger one none', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0.05, max: 4, noNaN: true }), fc.double({ min: 0.5, max: 200, noNaN: true }), (scale, side) => {
+        const box = { minX: 0, minY: 0, maxX: side, maxY: side };
+        const r = hitRadius(box, scale);
+        const across = Math.max(side * scale, 2 * r * scale);
+        expect(across).toBeGreaterThanOrEqual(MIN_HIT_PX - 1e-9);
+        if (side * scale >= MIN_HIT_PX) expect(r).toBe(0);
+      }),
+    );
   });
 });

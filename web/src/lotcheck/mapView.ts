@@ -67,6 +67,61 @@ export function fitView(viewport: Size, box: Box, l: Limits, padPx = 24): View {
   return { scale, tx: viewport.width / 2 - ((box.minX + box.maxX) / 2) * scale, ty: viewport.height / 2 - ((box.minY + box.maxY) / 2) * scale };
 }
 
+/** At the opening view the block fills this share of the frame's shorter side (session 061). */
+export const OPENING_FILL = 0.8;
+
+/**
+ * The opening view (session 061): the block at `fill` of the room it has, centred in the part of the frame that the
+ * count card does not cover (`reserveRight` px kept free on the right).
+ */
+export function openingView(viewport: Size, box: Box, l: Limits, reserveRight = 0, fill = OPENING_FILL): View {
+  const w = Math.max(1, box.maxX - box.minX);
+  const h = Math.max(1, box.maxY - box.minY);
+  const room = { width: Math.max(1, viewport.width - Math.max(0, reserveRight)), height: Math.max(1, viewport.height) };
+  const scale = clampScale(fill * Math.min(room.width / w, room.height / h), l);
+  return { scale, tx: room.width / 2 - ((box.minX + box.maxX) / 2) * scale, ty: room.height / 2 - ((box.minY + box.maxY) / 2) * scale };
+}
+
+/** The box on screen under a view. */
+export const boxOnScreen = (v: View, box: Box): Box => ({ minX: box.minX * v.scale + v.tx, minY: box.minY * v.scale + v.ty, maxX: box.maxX * v.scale + v.tx, maxY: box.maxY * v.scale + v.ty });
+
+/** Whether the whole box is inside the viewport (within half a pixel), so "Back to the block" is not needed. */
+export function boxInView(v: View, viewport: Size, box: Box): boolean {
+  const s = boxOnScreen(v, box);
+  const eps = 0.5;
+  return s.minX >= -eps && s.minY >= -eps && s.maxX <= viewport.width + eps && s.maxY <= viewport.height + eps;
+}
+
+/** The frame's least height on a desktop, and the share of the window it takes at least on a phone (session 061). */
+export const FRAME_MIN_PX = 520;
+export const FRAME_PHONE_SHARE = 0.6;
+export const FRAME_BOTTOM_GAP_PX = 24;
+
+/** The frame runs from its top (in page px, scrolled to the top) to 24 px above the window's bottom edge, with a floor. */
+export function frameHeight(windowHeight: number, top: number, phone: boolean): number {
+  const room = windowHeight - top - FRAME_BOTTOM_GAP_PX;
+  const floor = phone ? FRAME_PHONE_SHARE * windowHeight : FRAME_MIN_PX;
+  return Math.round(Math.max(floor, room));
+}
+
+/** Two taps make a double tap when this close in time (ms) and place (px). */
+export const DOUBLE_TAP_MS = 300;
+export const DOUBLE_TAP_PX = 30;
+export const isDoubleTap = (a: { t: number; p: Pt } | null, b: { t: number; p: Pt }): boolean =>
+  a !== null && b.t - a.t >= 0 && b.t - a.t <= DOUBLE_TAP_MS && Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]) <= DOUBLE_TAP_PX;
+
+/** A touch held this long without moving more than `HOLD_SLOP_PX` shows the lens instead of panning (session 061). */
+export const HOLD_MS = 250;
+export const HOLD_SLOP_PX = 6;
+
+/** A lit lot is at least this easy to hit on screen (px); a smaller one gets an invisible round target of this size. */
+export const MIN_HIT_PX = 44;
+/** The radius, in content metres, of the invisible target a lot needs at this scale, or 0 when its own shape is big enough. */
+export function hitRadius(box: Box, scale: number): number {
+  const small = Math.min(box.maxX - box.minX, box.maxY - box.minY) * scale < MIN_HIT_PX;
+  return small && scale > 0 ? MIN_HIT_PX / 2 / scale : 0;
+}
+
 /** The CSS or SVG transform that lays a tile (`w` by `h` pixels, corners in EPSG:26917) in place in content metres. */
 export function tileMatrix(f: Frame, corners: TileCorners, w: number, h: number): [number, number, number, number, number, number] {
   const tl = worldToContent(f, corners.top_left);

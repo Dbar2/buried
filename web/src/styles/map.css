@@ -86,7 +86,7 @@
   background: var(--soot);
   border: 1px solid var(--copper);
   cursor: grab;
-  height: max(440px, 72vh);
+  height: max(520px, 72vh);
   overflow: hidden;
   overscroll-behavior: contain;
   position: relative;
@@ -324,6 +324,11 @@
   margin: 0 0 8px;
 }
 
+/* The fold is for a phone only; on a wide window the key is always shown. */
+.map-card-fold {
+  display: none;
+}
+
 .map-legend {
   list-style: none;
   margin: 0;
@@ -415,7 +420,7 @@
   }
 
   .map-view {
-    height: 64vh;
+    height: 60vh;
   }
 
   .map-card {
@@ -426,6 +431,28 @@
     margin-top: 0;
     max-width: none;
     position: static;
+  }
+
+  .map-card-fold {
+    background: transparent;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    color: var(--ink);
+    cursor: pointer;
+    display: block;
+    font: inherit;
+    margin: 0 0 8px;
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  .map-card-fold:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .map-card[data-open='false'] .map-legend {
+    display: none;
   }
 }
 

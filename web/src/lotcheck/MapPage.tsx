@@ -15,7 +15,7 @@ import { industrialLots } from './landing';
 import { lensRadius } from './lens';
 import { countOf, fogLabelPoints, lotClasses, MAP_LOTS_URL, mapCount, parseMapLots } from './mapLots';
 import type { LotClass } from './mapLots';
-import { boxOfPoints, clampView, fitView, frameOf, limitsFor, panBy, tileMatrix, toMap, worldToContent, zoomAbout } from './mapView';
+import { boxOfPoints, boxOnScreen, clampView, fitView, frameHeight, frameOf, limitsFor, openingView, panBy, tileMatrix, toMap, worldToContent, zoomAbout } from './mapView';
 import type { Box, Frame, Limits, View } from './mapView';
 import { ART, Fog } from './night';
 import type { Photo } from './photos';
@@ -45,6 +45,8 @@ export const MAP_COPY = {
   onPlan: 'fire-insurance plan',
   photo: 'aerial photograph',
   loading: 'Loading the map.',
+  showKey: 'Show the key',
+  hideKey: 'Hide the key',
 } as const;
 
 type Stop = { key: string; year: string; label: string; kind: 'plan' | 'photo' | 'today'; sourceIds: string[] };
@@ -63,6 +65,7 @@ const pathOf = (rings: ReadonlyArray<ReadonlyArray<Pt>>, f: Frame): string =>
   rings.map((ring) => `M${ring.map((p) => worldToContent(f, p).map((v) => v.toFixed(2)).join(' ')).join('L')}Z`).join('');
 
 const prefersReducedMotion = (): boolean => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isPhone = (): boolean => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 719px)').matches;
 
 function useJson<T>(url: string, parse: (raw: unknown) => T): T | null {
   const [value, setValue] = useState<T | null>(null);
@@ -101,7 +104,11 @@ export function MapPage() {
   }, []);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const viewport = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const [heightPx, setHeightPx] = useState<{ px: number; stops: number } | null>(null);
+  // On a phone the card sits under the map, folded to its count line until opened (session 061).
+  const [cardOpen, setCardOpen] = useState(() => !isPhone());
   const [view, setView] = useState<View | null>(null);
   const [easing, setEasing] = useState(false);
   const [stopKey, setStopKey] = useState<string | null>(null);
@@ -215,17 +222,46 @@ export function MapPage() {
   }, []);
   const limits: Limits | null = useMemo(() => (frame && size.width > 0 ? limitsFor(size, frame) : null), [frame, size]);
 
+  // The frame is as tall as the window allows: from under the years to 24 px above the bottom edge (session 061).
+  // Measured again once the years row is drawn, since it moves the frame's top.
+  const stopCount = stops.length;
+  useEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    const fit = () => {
+      const scroller = el.closest('.page-scroll');
+      const top = el.getBoundingClientRect().top + (scroller ? scroller.scrollTop : window.scrollY);
+      setHeightPx({ px: frameHeight(window.innerHeight, top, isPhone()), stops: stopCount });
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [stopCount]);
+  const sized = heightPx !== null && heightPx.stops === stopCount && stopCount > 0 && Math.abs(size.height - heightPx.px) <= 3;
+
+  // The opening view: the plans' block at about 80 per cent of the frame, clear of the count card on a wide window.
+  const reserveRight = (): number => {
+    const c = card.current;
+    if (!c || isPhone() || getComputedStyle(c).position !== 'absolute') return 0;
+    return c.offsetWidth + 24;
+  };
+  const opening = useCallback((): View | null => {
+    const box = covered?.box ?? block;
+    if (!limits || !box) return null;
+    return openingView(size, box, limits, reserveRight());
+  }, [covered, block, limits, size]);
+
   // The first view: the block, or the lot of a `?lot=` link, lit.
   useEffect(() => {
-    if (view || !limits || !block || size.width === 0) return;
+    if (view || !limits || !block || size.width === 0 || !sized) return;
     const target = lit ? lots.find((l) => l.id === lit) : undefined;
     if (lit && !target && lots.length === 0) return;
     if (target) {
       const pad = 60;
       const box = { minX: target.centre[0] - pad, minY: target.centre[1] - pad, maxX: target.centre[0] + pad, maxY: target.centre[1] + pad };
       setView(fitView(size, box, limits));
-    } else setView(fitView(size, block, limits, 16));
-  }, [view, limits, block, size, lit, lots]);
+    } else setView(opening());
+  }, [view, limits, block, size, lit, lots, sized, opening]);
 
   const apply = useCallback(
     (next: View, ease = false) => {
@@ -464,6 +500,8 @@ export function MapPage() {
           data-year={shownStop?.key ?? ''}
           data-scale={view ? view.scale.toFixed(4) : ''}
           data-ready={planIn}
+          data-block-px={view && covered ? (() => { const s = boxOnScreen(view, covered.box); return [s.minX, s.minY, s.maxX, s.maxY].map((v) => v.toFixed(1)).join(' '); })() : ''}
+          style={heightPx ? { height: heightPx.px } : undefined}
           data-watchman-ignore=""
         >
           {frame && view ? (
@@ -585,13 +623,16 @@ export function MapPage() {
             </p>
           ) : null}
         </div>
-          <aside className="map-card lc-on-paper" data-testid="map-card">
+          <aside ref={card} className="map-card lc-on-paper" data-testid="map-card" data-open={cardOpen}>
             {count ? (
               <p className="map-count" data-testid="map-count">
                 {count.text}
               </p>
             ) : null}
-            <ul className="map-legend">
+            <button type="button" className="map-card-fold" aria-expanded={cardOpen} aria-controls={`${uid}-legend`} onClick={() => setCardOpen((o) => !o)} data-testid="map-card-fold">
+              {cardOpen ? MAP_COPY.hideKey : MAP_COPY.showKey}
+            </button>
+            <ul className="map-legend" id={`${uid}-legend`}>
               <li>
                 <svg width="34" height="14" aria-hidden="true">
                   <path d="M2 7h30" className="map-legend-recorded-casing" />
