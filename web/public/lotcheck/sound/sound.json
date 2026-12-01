@@ -2,7 +2,7 @@
  "note": "Sound effects generated with ElevenLabs on 2026-12-01. Decoration only.",
  "files": {
   "rope.mp3": {
-   "what": "Rope creaking while the lantern is lowered (loop)",
+   "what": "Retired on 2026-12-01 (too insistent as a loop). Not played.",
    "seconds": 4.0
   },
   "thud.mp3": {
@@ -24,6 +24,14 @@
   "flare.mp3": {
    "what": "The lantern flares when a dig starts",
    "seconds": 1.0
+  },
+  "scoop.mp3": {
+   "what": "A soft scoop of soil: the lantern arrives at a plan",
+   "seconds": 1.0
+  },
+  "earth.mp3": {
+   "what": "Loose earth settling: once, when the lantern first starts down",
+   "seconds": 3.0
   }
  }
 }
