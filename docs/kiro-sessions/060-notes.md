@@ -1,0 +1,102 @@
+# Session 060 notes: the map, a dig you control, sound, the outlines, a new mark
+
+Builder session, from `060-map-dig-sound-logo.md`. Seven commits, one per part, tests green between them.
+
+## What was built
+
+0. **Spec and steering.** Spec 08 requirements 15 to 19, changes to 9.1, 9.3, 14.2 and 14.3, design notes, P19 to
+   P22, tasks 32 to 39. `product.md`: the map and the dig by hand in "The lot check", sound, honesty rules 18
+   (wider photographs are for looking), 19 (fog means "not dug yet") and 20 (sound is decoration). `design.md`: the new
+   mark, the map's look, the dig's and the map's motion, a "Sound" section, reduced motion. `tech.md`: the new spec,
+   `/map`, `gen:map-lots`, the sound hooks.
+1. **Bugs.** The watchman's slip was re-measured on every scroll event (and every 400 ms), so `liftAbove` moved it as
+   controls passed under it, and on a phone the "no room above" rule hid and showed it. It is now placed when it
+   opens, once 600 ms later (the page's data arrives), on a resize and on a focus change; never on a scroll. The
+   suggestion list: the coverage line (`z-index: 1`, later in the page) painted over the list inside the text column
+   (also `z-index: 1`). The text column now has its own stacking context at 45, above the map, the spade and the
+   watchman. Browser tests for both at 1440 and 390.
+2. **The outlines.** `outlines.ts` (`outlineLegend`, `todayLotLine`, P19). Chips on the frame ("Your lot today" under
+   the lot outline; "Where the 1911 and 1931-35 plans letter “Coal & Wood Yard”" above the dashed one), fading out of
+   the lens's way. A legend under the caption with the two line styles; hovering or focusing a row thickens that
+   outline. The dashed line is darker and wider than before. Step 1 has "Today's lot: 2A, 2B, 2C and 2D Percy St.
+   Today's buildings are in the photograph under step 2." A lot that is only next to a use now shows that use's
+   dashed outline (it showed none) and the "next to this lot" sentence.
+3. **The dig.** `digDepth.ts` (P20) and a rewritten `DigOverlay`: wheel, touch drag, arrow keys, Page Up and Down,
+   Space and the rail drive the depth; eased; a damped pendulum swing (at most 6 degrees); a soft catch at each plan,
+   whose slip stays; "Lower it for me" (2.5 s a plan); the watchman's line after 6 s untouched; the spade jolt at the
+   bottom. Reduced motion: no swing or easing, one plan per step, a "Next plan" button. Wheel and touchmove are
+   taken by the dig (`passive: false`, `overscroll-behavior: none`, `touch-action: none`).
+4. **The map.** `/map`, "The block by lantern": `mapView.ts` (P21), `mapLots.ts` (P22), `MapPage.tsx`, `map.css`.
+   One transformed container with the pictures and one SVG; drag, wheel, pinch, buttons and keys; years 1911,
+   1931-35, 1939, Today; fog with a soft edge and "Not dug yet" labels; recorded lots glow with a lantern pin and a
+   chip; next-to lots dashed; the rest thin; the lens and "Show today underneath"; the paper card ("11 lots with
+   something recorded. 168 lots on this block. One block of Toronto so far."); the list of recorded lots; the dig
+   from a lot. Ways in: "Explore the map" beside "Dig", "Open the map" on the Landing's plan (its margin opens the
+   map too), "Map" in the header, "See this lot on the map" on the Result (`/map?lot=<id>`). Sources: "Wider
+   photographs for the map". First view transfers 3.7 MB.
+5. **Sound.** `sound.ts` (Web Audio, fetched on first use, failures ignored), `SoundToggle` in the header of the night
+   pages, `localStorage` key `buried.sound`, hooks `window.__buriedSounds` and `window.__buriedSoundPlay` (webdriver
+   only), the Sources line.
+6. **The mark.** `BuriedMark.tsx`: a lantern on a rope over three stepped strata, the lowest broken by a solid square;
+   flame in `--lantern`. Header, loading mark, dig, favicon, social card (regenerated), `docs/brand/buried-mark.svg`.
+   `Mark` is kept as an alias so the pages' imports did not change.
+
+## Departures from the brief, and why
+
+- **Numbering.** Spec 08 already had "Small fixes (session 057)" as 15.1 to 15.3. They are now S.1 to S.3 so the new
+  requirements could be 15 to 19 as the brief asks.
+- **One dashed outline, not one per use.** On 2A Percy St the plans letter two uses on the lot (the yard and a "Coal
+  Shed"); two chips stacked over each other. The frame now draws only the use the inscription names; every use stays
+  in "3 The proof". Requirement 15.1 says so.
+- **Enter no longer skips the dig.** Escape and "Skip" do. Enter is not a lantern key and the brief keeps the rule
+  that the press that started the dig never skips it. The old 7 s cap is gone while the visitor drives (9.3).
+- **Reduced motion now opens the dig** (stepping), because the brief defines how it behaves there. Requirement 9.1
+  changed; three browser tests that went straight to the Result now press "Skip".
+- **The map's lot classes come from a committed file** for "next to" (`public/lotcheck/map-lots.json`, written by
+  `npm run gen:map-lots` from `computeLotCheck` for every lot). Running the lot check for all 1,591 lots takes about
+  20 s, too slow for the browser. A test compares the file with a fresh run. "Recorded" is the Landing's own
+  `industrialLots`, so the count is the Landing's by construction. The one lot tagged "A past use is lettered" is
+  drawn as "none" on the map, because the brief's count (11) is the industrial count.
+- **"168 lots on this block"** is the lots the lot check reads (kind `check`); the present-day layer holds 1,591 lots
+  clipped to the project bounds. Only the 168 are drawn.
+- **Weight.** The brief said to give `/map` its own budget; requirement 17.9 says 4.5 MB (measured 3.7 MB: the 1911
+  plate 2.2 MB and today's wider photograph 0.86 MB). It was written as 2.5 MB first and corrected after measuring.
+- **The map's lens is for a mouse only.** On touch a drag pans, so the lens would fight it; "Show today underneath"
+  is the touch way.
+- **On the map the watchman's slip is not lifted** (`noLift`): the map view is a focusable control as large as the
+  screen, and lifting over it put the slip on the years row.
+- **On phones under 440 px the header shows the mark without the word "Buried"** (the link keeps its name), so Map,
+  How it works, Sources and the sound button fit at 320 px with 44 px targets.
+- **The 1939 wider photograph is marked "placed approximately"** by its source URL (`cot_historic_`), because its
+  index entry has no `approximate` flag.
+
+## What still looks wrong or is unproven
+
+- **The stamp and ghost sounds almost never play.** The Result and every page are full page loads, and nothing may
+  play before a press on that page; the stamp lands 1 s after load and the watchman appears on load, before any
+  press. The dig's sounds (flare, rope, paper, thud) do play, since the dig starts from a press. A real fix needs a
+  decision (for example, remembering the first press for the visit), which the brief does not make.
+- The fog's "first zoom into fog" watchman line is not covered by a browser test.
+- At 16 px the lantern is small; the strata and the square read, the lantern reads as a light. Judge
+  `e2e/output/mark-sizes.png`.
+- The map's plates are bright white scans on parchment; they are not toned (the compare view's rule: untouched scans).
+- The map's year change is not crossfaded (it cuts), and a pinch does not ease. Design.md lists a 400 ms crossfade.
+- On the phone dig the action buttons moved to the bottom, under the caption, because the rope ran through them at the
+  top.
+- Sound was not listened to: tests record requests and play nothing.
+
+## Test counts
+
+- `npm --prefix web test`: 147 files, 1,308 passed, 1 todo (after fixing the contrast test's lantern list; the run
+  before had 1 failure there).
+- `npm --prefix web run typecheck`: clean. `npm --prefix web run build`: built.
+- `npx playwright test -c playwright.lotcheck.config.ts` from `web/`: 95 tests; the full run had 90 passed, 2 skipped
+  (by design: touch on desktop, the idle line on phone) and 3 failed (a header target of 27 px and a 5 px overflow at
+  320 px from the new "Map" link and sound button, and a Sources test that found two 1939 caveats); after the fixes
+  those 3 and the 20 dig and map tests were rerun and pass.
+
+## Files now unused
+
+- `digTimeline.ts`'s timing (`stateAt`, `holdTime`, `skipTo`, `MAX_TOTAL_MS`, `GROUND_MS` and the rest): only its
+  tests use them now; the overlay uses `buildDigTimeline` for the marks and slips and `digDepth.ts` for movement.
+- `@keyframes dg-sway` in `web/src/styles/night.css` (the old looping sway).

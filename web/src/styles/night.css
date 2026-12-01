@@ -917,9 +917,12 @@
   }
 
   .dg-actions {
-    bottom: auto;
+    bottom: 12px;
     right: 12px;
-    top: 10px;
+  }
+
+  .dg-caption {
+    bottom: 72px;
   }
 
   .dg-actions .dg-skip {

@@ -89,6 +89,41 @@
     font-size: 1.25rem;
   }
 
+  .lotcheck-page .site-nav a {
+    justify-content: center;
+    min-width: 44px;
+  }
+}
+
+/* Narrow phones: the mark alone stands for the wordmark (the link keeps its name, "Buried, home"). */
+@media (max-width: 439px) {
+  .lotcheck-page .wordmark span {
+    clip: rect(0 0 0 0);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+
+  .lotcheck-page .site-header {
+    padding: 0 8px;
+  }
+
+  .lotcheck-page .wordmark {
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  .lotcheck-page .site-nav {
+    gap: 10px;
+  }
+
+  .lotcheck-page .site-nav a {
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 719px) {
   .sound-toggle span {
     clip: rect(0 0 0 0);
     height: 1px;

@@ -285,7 +285,7 @@ test('the Sources page lists the aerial photographs, the imagined views and the 
   await expect(aerial.getByRole('heading', { name: 'Aerial photographs' })).toBeVisible();
   await expect(page.getByTestId('aerial-today-2025')).toContainText('Open Government Licence - Toronto');
   await expect(page.getByTestId('aerial-today-2025')).toContainText('Contains information licensed under the Open Government Licence - Toronto.');
-  await expect(page.getByTestId('aerial-caveat')).toContainText('not orthorectified');
+  await expect(page.getByTestId('aerial-aerial-1939').getByTestId('aerial-caveat')).toContainText('not orthorectified');
   await expect(page.getByTestId('aerial-aerial-1939')).toContainText('1939 aerial photograph, City of Toronto');
   const imagined = page.getByTestId('sources-imagined');
   await expect(imagined).toContainText('decoration and illustration, not evidence');
