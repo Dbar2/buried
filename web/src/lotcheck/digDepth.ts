@@ -10,8 +10,6 @@ export const TOP = -0.5;
 export const BELOW_BOTTOM = 0.45;
 /** Within this many marks of a mark the lantern is "at" it, and its slip is the current one. */
 export const DETENT = 0.15;
-/** A target this close to a mark snaps onto it when the visitor stops: the soft catch. */
-export const SNAP = 0.3;
 /** The swing: never more than this many degrees either way. */
 export const MAX_SWING_DEG = 6;
 /** The automatic descent ("Lower it for me"): to the ground, then per plan down and a pause, then the bottom. */
@@ -44,14 +42,6 @@ export function depthState(depth: number, n: number): DepthState {
   const shown: number[] = [];
   for (let k = 0; k <= n; k++) if (k <= d + DETENT) shown.push(k);
   return { depth: d, current, shown, atBottom: d >= bottomOf(n) - 1e-6 };
-}
-
-/** The soft catch: a target near a mark settles on it. Anywhere else it stays put (inside the range). */
-export function snapDepth(target: number, n: number): number {
-  const t = clampDepth(target, n);
-  const nearest = Math.round(t);
-  if (nearest >= 0 && nearest <= n && Math.abs(t - nearest) < SNAP) return nearest;
-  return t;
 }
 
 /** One step for reduced motion and the keys that jump: to the next mark down (or the bottom), or up (or the top). */
@@ -117,10 +107,68 @@ export function autoDepthAt(t: number, n: number): number {
   return bottomOf(n);
 }
 
-/** Wheel and touch input, in marks: about four wheel notches, or a third of the window's height, per mark. */
-export const WHEEL_PX_PER_MARK = 400;
-export const TOUCH_SHARE_PER_MARK = 0.33;
-export function wheelMarks(deltaY: number, deltaMode: number): number {
-  const px = deltaMode === 1 ? deltaY * 32 : deltaMode === 2 ? deltaY * 800 : deltaY;
-  return px / WHEEL_PX_PER_MARK;
+/**
+ * Wheel and touch input (session 062). The visitor's input is counted as travel in wheel pixels, and the travel maps
+ * to a depth piecewise: from the top to the ground line, a short hold at Today, then for each plan a stretch of
+ * movement and a hold (the detent: the lantern stays at the plan until a further `HOLD_PX` is scrolled), then the
+ * last stretch to the bottom. The mapping has no timer and no snap, so a scroll that keeps going down always reaches
+ * the bottom. With two plans the whole descent is `travelTotal(2)` = 2,520 px, about 21 notches of 120.
+ */
+export const GROUND_PX = 240;
+export const TODAY_HOLD_PX = 120;
+export const MOVE_PX = 720;
+export const HOLD_PX = 240;
+export const BOTTOM_PX = 240;
+/** On touch, one plan (its movement and its hold) is this share of the window's height of drag. */
+export const TOUCH_SHARE_PER_PLAN = 0.6;
+
+export const travelTotal = (n: number): number => GROUND_PX + TODAY_HOLD_PX + Math.max(0, n) * (MOVE_PX + HOLD_PX) + BOTTOM_PX;
+
+/** Where the hold at mark `k` begins, in travel. */
+export const travelOfMark = (k: number): number => (k <= 0 ? GROUND_PX : GROUND_PX + TODAY_HOLD_PX + (k - 1) * (MOVE_PX + HOLD_PX) + MOVE_PX);
+
+/** A travel kept inside the dig's range. Not a number is the top. */
+export function clampTravel(travel: number, n: number): number {
+  if (!Number.isFinite(travel)) return 0;
+  return Math.min(travelTotal(n), Math.max(0, travel));
 }
+
+/** The depth at a travel: flat at each mark (the detent), linear between. */
+export function depthAtTravel(travel: number, n: number): number {
+  const m = Math.max(0, n);
+  const t = clampTravel(travel, m);
+  if (t < GROUND_PX) return TOP + (0 - TOP) * (t / GROUND_PX);
+  for (let k = 0; k <= m; k++) {
+    const holdFrom = travelOfMark(k);
+    const holdTo = holdFrom + (k === 0 ? TODAY_HOLD_PX : HOLD_PX);
+    if (t <= holdTo) return k;
+    const moveTo = k < m ? travelOfMark(k + 1) : travelTotal(m);
+    if (t < moveTo) return k < m ? k + (t - holdTo) / MOVE_PX : m + BELOW_BOTTOM * ((t - holdTo) / BOTTOM_PX);
+  }
+  return bottomOf(m);
+}
+
+/** The travel that gives a depth: a mark's hold begins there; between marks the inverse of the line. */
+export function travelAtDepth(depth: number, n: number): number {
+  const m = Math.max(0, n);
+  const d = clampDepth(depth, m);
+  if (d < 0) return GROUND_PX * ((d - TOP) / (0 - TOP));
+  if (d >= bottomOf(m) - 1e-9) return travelTotal(m);
+  const k = Math.floor(d);
+  const frac = d - k;
+  if (frac < 1e-9) return travelOfMark(k);
+  const holdTo = travelOfMark(k) + (k === 0 ? TODAY_HOLD_PX : HOLD_PX);
+  return k < m ? holdTo + frac * MOVE_PX : holdTo + (frac / BELOW_BOTTOM) * BOTTOM_PX;
+}
+
+/** One wheel event's travel, in pixels (lines and pages converted). */
+export function wheelPx(deltaY: number, deltaMode: number): number {
+  const px = deltaMode === 1 ? deltaY * 32 : deltaMode === 2 ? deltaY * 800 : deltaY;
+  return Number.isFinite(px) ? px : 0;
+}
+
+/** Travel per pixel of touch drag, for a window `height` px tall. */
+export const touchTravelPerPx = (height: number): number => (MOVE_PX + HOLD_PX) / (TOUCH_SHARE_PER_PLAN * Math.max(1, height));
+
+/** After the lantern has rested at the last plan this long with no input, the dig ends by itself. */
+export const LAST_REST_MS = 4000;

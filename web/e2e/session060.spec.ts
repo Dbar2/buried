@@ -160,7 +160,7 @@ for (const size of SIZES) {
       await page.waitForTimeout(400);
       const before = await page.evaluate(() => (document.querySelector('.page-scroll') as HTMLElement).scrollTop);
       await page.mouse.move(size.width / 2, size.height / 2);
-      await page.mouse.wheel(0, 200);
+      await page.mouse.wheel(0, 300);
       await expect(dig).toHaveAttribute('data-active-mark', '0');
       await expect(dig).toHaveAttribute('data-touched', 'true');
       // While it moves it swings; at rest it settles.
@@ -174,7 +174,8 @@ for (const size of SIZES) {
         }
         return most;
       });
-      await page.mouse.wheel(0, 400);
+      // Session 062: a plan is 720 px of travel and a 240 px hold.
+      await page.mouse.wheel(0, 800);
       expect(await swings).toBeGreaterThan(0.3);
       await expect(dig).toHaveAttribute('data-active-mark', '1');
       await expect(page.getByTestId('dig-slip').nth(1)).toHaveAttribute('data-shown', 'true');
@@ -187,7 +188,7 @@ for (const size of SIZES) {
       await finite(page);
       await page.screenshot({ path: `${OUT}/dig-wheel-${size.name}.png` });
       // Up goes up.
-      await page.mouse.wheel(0, -400);
+      await page.mouse.wheel(0, -800);
       await expect(dig).toHaveAttribute('data-active-mark', '0');
       // The rail: a click lowers it to that mark.
       await page.getByTestId('dig-goto').nth(2).click();
@@ -205,9 +206,10 @@ for (const size of SIZES) {
       const prevented = await page.evaluate(async () => {
         const el = document.querySelector('[data-testid="dig"]') as HTMLElement;
         const at = (y: number) => new Touch({ identifier: 1, target: el, clientX: 200, clientY: y });
-        el.dispatchEvent(new TouchEvent('touchstart', { touches: [at(600)], changedTouches: [at(600)], bubbles: true, cancelable: true }));
+        el.dispatchEvent(new TouchEvent('touchstart', { touches: [at(780)], changedTouches: [at(780)], bubbles: true, cancelable: true }));
         let blocked = true;
-        for (let y = 600; y >= 600 - 0.33 * window.innerHeight * 1.5; y -= 20) {
+        // Session 062: one plan is 60 per cent of the window's height of drag; 0.75 of it rests on the first plan.
+        for (let y = 780; y >= 780 - 0.75 * window.innerHeight; y -= 20) {
           const move = new TouchEvent('touchmove', { touches: [at(y)], changedTouches: [at(y)], bubbles: true, cancelable: true });
           el.dispatchEvent(move);
           blocked = blocked && move.defaultPrevented;

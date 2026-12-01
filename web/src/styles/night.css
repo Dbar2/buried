@@ -802,6 +802,31 @@
   text-decoration: none;
 }
 
+/* "See what stood here", under the last plan's slip (session 062). An outlined control on the dark earth. */
+.dg-see {
+  background: var(--soot);
+  border: 1px solid var(--parchment-dim);
+  left: calc(var(--rope-x) + 92px);
+  position: absolute;
+  text-decoration: none;
+  top: calc(30% + 46% * var(--k) / var(--n) + var(--half, 32px) + 14px);
+}
+
+.dg-see:focus-visible {
+  outline: 2px solid var(--lantern);
+  outline-offset: 2px;
+}
+
+/* While the button shows, the caption under the lantern steps aside so nothing lies over it. */
+.dg-caption {
+  transition: opacity 200ms;
+}
+
+.dg[data-see='true'] .dg-caption {
+  opacity: 0;
+  visibility: hidden;
+}
+
 /* The depth rail: each mark is a button that lowers the lantern there. */
 .dg-ruler {
   pointer-events: none;
@@ -910,6 +935,35 @@
     left: calc(var(--rope-x) + 60px);
     max-width: calc(100% - var(--rope-x) - 72px);
     padding: 8px 12px;
+  }
+
+  .dg-see {
+    bottom: 12px;
+    font-size: 1rem;
+    left: auto;
+    right: 88px;
+    top: auto;
+    white-space: nowrap;
+  }
+
+  /* On a phone the slip is too narrow for the thumbnail beside the words: the picture goes above them. */
+  .dg-slip[data-thumb='true'] {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* At the last plan "Lower it for me" has nothing left to do: "See what stood here" takes its place. */
+  .dg[data-see='true'] .dg-auto {
+    visibility: hidden;
+  }
+
+  .dg[data-see='true'] .dg-actions {
+    pointer-events: none;
+  }
+
+  .dg[data-see='true'] .dg-actions .dg-skip {
+    pointer-events: auto;
   }
 
   .dg-title {

@@ -164,6 +164,8 @@ export const DIG = {
   auto: 'Lower it for me',
   next: 'Next plan',
   railLabel: 'Depth: choose a layer',
+  /** Under the last plan's slip (session 062): ends the dig. */
+  see: 'See what stood here',
 } as const;
 
 export const digGoTo = (label: string): string => `Lower the lantern to ${label}`;

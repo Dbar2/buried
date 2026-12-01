@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BuriedMark } from '../shell/BuriedMark';
 import * as copy from './copy';
-import { autoDepthAt, autoTotalMs, bottomOf, clampDepth, depthState, snapDepth, stepDepth, SWING_REST, swingStep, TOP, TOUCH_SHARE_PER_MARK, wheelMarks } from './digDepth';
+import { autoDepthAt, autoTotalMs, bottomOf, clampDepth, clampTravel, depthAtTravel, depthState, LAST_REST_MS, stepDepth, SWING_REST, swingStep, TOP, touchTravelPerPx, travelAtDepth, travelTotal, wheelPx } from './digDepth';
 import type { DepthState, Swing } from './digDepth';
 import { buildDigTimeline, digPlays } from './digTimeline';
 import type { DigTimeline } from './digTimeline';
@@ -33,16 +33,14 @@ const RULER_BOTTOM = 0.76;
 const LANTERN_FLAME = 0.55;
 /** The lantern follows its target with this time constant (ms). None under reduced motion. */
 const FOLLOW_MS = 140;
-/** When input stops for this long, a target near a mark settles on it (the soft catch). */
-const SETTLE_MS = 160;
+/** Keys move the lantern this much travel a press (about a third of the way between two plans). */
+const KEY_PX = 320;
 /** At the bottom: the spade's jolt, then the dark beat, then the Result. */
 const JOLT_PX = 2;
 const JOLT_MS = 140;
 const BEAT_MS = 500;
 /** Nothing touched for this long at the top: the watchman's line (requirement 16.5). */
 export const DIG_IDLE_MS = 6000;
-/** Keys move the lantern this many marks a press. */
-const KEY_MARKS = 0.35;
 /** Under reduced motion one wheel gesture is one step; a gesture ends after this pause. */
 const WHEEL_GESTURE_MS = 250;
 
@@ -115,6 +113,10 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
   // The lantern's place: where the visitor wants it, where it is, how it swings, and when input last came.
   const target = useRef(TOP);
   const current = useRef(TOP);
+  /** The visitor's input so far, in wheel pixels (`depthAtTravel` turns it into the target depth). */
+  const travel = useRef(0);
+  /** When the lantern came to rest at the last plan, or null. */
+  const restAt = useRef<number | null>(null);
   const swing = useRef<Swing>(SWING_REST);
   const lastInput = useRef(0);
   const autoFrom = useRef<number | null>(null);
@@ -164,27 +166,28 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
     setIdle(false);
   }, []);
 
-  const moveBy = useCallback(
-    (marks: number) => {
-      target.current = clampDepth(target.current + marks, nRef.current);
+  /** The travel input is counted from. During the automatic descent it is where the lantern is. */
+  const travelNow = useCallback(() => (autoFrom.current !== null ? travelAtDepth(current.current, nRef.current) : travel.current), []);
+
+  const setTravel = useCallback(
+    (t: number) => {
+      travel.current = clampTravel(t, nRef.current);
+      target.current = depthAtTravel(travel.current, nRef.current);
       moved();
     },
     [moved],
   );
+  const moveBy = useCallback((px: number) => setTravel(travelNow() + px), [setTravel, travelNow]);
   const step = useCallback(
     (dir: 1 | -1) => {
-      target.current = stepDepth(Math.round(target.current * 1000) / 1000, nRef.current, dir);
-      moved();
+      const from = depthAtTravel(travelNow(), nRef.current);
+      setTravel(travelAtDepth(stepDepth(Math.round(from * 1000) / 1000, nRef.current, dir), nRef.current));
     },
-    [moved],
+    [setTravel, travelNow],
   );
-  const goTo = useCallback(
-    (mark: number) => {
-      target.current = clampDepth(mark, nRef.current);
-      moved();
-    },
-    [moved],
-  );
+  const goTo = useCallback((mark: number) => setTravel(travelAtDepth(clampDepth(mark, nRef.current), nRef.current)), [setTravel]);
+  /** The end: straight to the bottom, where the spade jolts and the Result opens. */
+  const toBottom = useCallback(() => setTravel(travelTotal(nRef.current)), [setTravel]);
 
   // The keys: Escape skips; the arrows, Page Up and Down and Space move the lantern. The key that chose the address is
   // still travelling up to the window when this listener is added, so a key counts only after SKIP_KEY_DELAY_MS.
@@ -203,7 +206,7 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
       event.preventDefault();
       if (now - startedAt.current < SKIP_KEY_DELAY_MS) return;
       if (reduced || move === 'next' || move === 'previous') step(move === 'down' || move === 'next' ? 1 : -1);
-      else moveBy(move === 'down' ? KEY_MARKS : -KEY_MARKS);
+      else moveBy(move === 'down' ? KEY_PX : -KEY_PX);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -224,7 +227,7 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
         wheelAt = now;
         return;
       }
-      moveBy(wheelMarks(event.deltaY, event.deltaMode));
+      moveBy(wheelPx(event.deltaY, event.deltaMode));
     };
     let touchY: number | null = null;
     let touchFrom = 0;
@@ -232,16 +235,14 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
       const t = event.touches[0];
       if (!t || (event.target instanceof Element && event.target.closest('button'))) return;
       touchY = t.clientY;
-      touchFrom = target.current;
+      touchFrom = travelNow();
     };
     const onMove = (event: TouchEvent) => {
       const t = event.touches[0];
       if (touchY === null || !t) return;
       event.preventDefault();
       if (reduced || !timeline) return;
-      const marks = (touchY - t.clientY) / (window.innerHeight * TOUCH_SHARE_PER_MARK);
-      target.current = clampDepth(touchFrom + marks, nRef.current);
-      moved();
+      setTravel(touchFrom + (touchY - t.clientY) * touchTravelPerPx(window.innerHeight));
     };
     const onEnd = (event: TouchEvent) => {
       const t = event.changedTouches[0];
@@ -258,7 +259,7 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
       el.removeEventListener('touchmove', onMove);
       el.removeEventListener('touchend', onEnd);
     };
-  }, [timeline, reduced, moveBy, step, moved]);
+  }, [timeline, reduced, moveBy, step, setTravel, travelNow]);
 
   // Nothing touched for 6 s at the top: the watchman's line beside the instruction.
   useEffect(() => {
@@ -320,7 +321,6 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
         current.current = target.current;
       } else {
         if (autoFrom.current !== null) target.current = autoDepthAt(now - autoFrom.current, total);
-        else if (now - lastInput.current > SETTLE_MS && endedAt.current === null) target.current = snapDepth(target.current, total);
         current.current = reduced ? target.current : current.current + (target.current - current.current) * (1 - Math.exp(-dt / FOLLOW_MS));
         if (Math.abs(target.current - current.current) < 0.002) current.current = target.current;
       }
@@ -334,6 +334,15 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
         root.current.dataset.phase = st.atBottom ? 'bottom' : st.current === 'between' ? 'lower' : 'pause';
       }
       setView((old) => (old.current === st.current && old.shown.join() === st.shown.join() && old.atBottom === st.atBottom ? old : st));
+      // Resting at the last plan with no input for LAST_REST_MS: the dig goes on to the bottom by itself.
+      if (hold === null && st.current === total && !st.atBottom && endedAt.current === null) {
+        if (restAt.current === null) restAt.current = now;
+        if (now - Math.max(restAt.current, lastInput.current) >= LAST_REST_MS) {
+          travel.current = travelTotal(total);
+          autoFrom.current = null;
+          target.current = bottomOf(total);
+        }
+      } else restAt.current = null;
       // A slip that unfolds for the first time rustles.
       const fresh = st.shown.filter((k) => !shownBefore.current.includes(k));
       if (fresh.length > 0) {
@@ -386,7 +395,7 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
   const active = view.current === 'between' ? null : view.current;
 
   return (
-    <div className="dg" ref={root} role="dialog" aria-modal="true" aria-label={copy.DIG.overlayLabel} tabIndex={-1} data-testid="dig" data-phase="idle" data-touched={touched} data-auto={auto} style={style}>
+    <div className="dg" ref={root} role="dialog" aria-modal="true" aria-label={copy.DIG.overlayLabel} tabIndex={-1} data-testid="dig" data-phase="idle" data-touched={touched} data-auto={auto} data-see={timeline !== null && active !== null && active === n && n > 0} style={style}>
       <div className="dg-stage" ref={stage} aria-hidden="true">
         <div className="dg-world" ref={world}>
           <img className="dg-strata" src={art.strata} alt="" decoding="async" />
@@ -447,6 +456,22 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
             );
           })
         : null}
+      {timeline && active !== null && active === n && n > 0 ? (
+        <button
+          type="button"
+          className="dg-skip dg-see"
+          ref={(el) => {
+            // Under the last slip, whatever its height (it may carry a thumbnail).
+            const slip = el?.parentElement?.querySelector<HTMLElement>(`.dg-slip[data-mark="${n}"]`);
+            if (el && slip) el.style.setProperty('--half', `${Math.round(slip.offsetHeight / 2)}px`);
+          }}
+          style={{ ['--k' as string]: n } as React.CSSProperties}
+          onClick={toBottom}
+          data-testid="dig-see"
+        >
+          {copy.DIG.see}
+        </button>
+      ) : null}
       {timeline ? (
         <div className="dg-hint" data-testid="dig-hint">
           <p className="dg-instruction" data-testid="dig-instruction">

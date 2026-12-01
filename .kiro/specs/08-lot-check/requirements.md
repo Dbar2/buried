@@ -467,3 +467,20 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
 17.17 (Session 061, extends 17.4.) A lit lot's hit area SHALL be at least 44 px across at the opening zoom (an
       invisible round target grows round a small one, at any zoom), and its chip SHALL name the addresses and the
       plan's lettering and say "Click to dig here".
+
+## Changes after the live walk (session 062)
+
+16.10 (Session 062, refines 16.1 and 16.3.) THE wheel and the touch drag SHALL be counted as travel, mapped to depth
+      with no timer: a hold at Today, then for each plan a stretch of movement and a hold (the detent) at the plan,
+      then the last stretch to the bottom. With two plans the whole descent SHALL take about 2,400 px of wheel
+      travel (about 20 notches of 120; the figures are `GROUND_PX`, `TODAY_HOLD_PX`, `MOVE_PX`, `HOLD_PX` and
+      `BOTTOM_PX` in `digDepth.ts`), and the lantern SHALL stay at each plan until a further 240 px is scrolled. ON
+      touch one plan SHALL be about 60 per cent of the window's height of drag. Six notches SHALL NOT carry the
+      lantern past the first plan. A scroll that keeps going down SHALL always reach the bottom and open the
+      Result. (Replaces session 060's timed snap, which pulled the target back to the last plan after each notch.)
+16.11 (Session 062, refines 16.3 and 16.6.) WHEN the lantern rests at the last plan a button "See what stood here"
+      SHALL show under its slip (on a phone, in place of "Lower it for me", beside "Skip"); it plays the spade jolt
+      and opens the Result. WHEN the last slip has been on screen for 4 s with no input, the dig SHALL end the same
+      way by itself. This is the one thing that advances without the visitor.
+16.12 [PBT, session 062] For any sequence of non-negative wheel deltas whose sum is at least the full travel, the
+      final state is the bottom (`atBottom`).
