@@ -48,6 +48,11 @@ export const DISMISSED_KEY = 'buried.watchman.dismissed';
 /** The slip folds away by itself this long after it appears (requirement 14.8). */
 export const SLIP_MS = 7000;
 
+/** On the Result the slip folds once the visitor has scrolled this far from where it opened (session 061). */
+export const SCROLL_FOLD_PX = 200;
+/** Whether a scroll from `base` to `now` folds the slip. Pure. */
+export const scrollFolds = (base: number, now: number): boolean => Math.abs(now - base) > SCROLL_FOLD_PX;
+
 /**
  * Whether the speech slip is unfolded. `suppressed` is set when the visitor has begun to use the lens or the years on a
  * phone: a new line then waits for a tap on the ghost instead of unfolding by itself. `again` is true once the slip has

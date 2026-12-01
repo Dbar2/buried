@@ -4,10 +4,20 @@ import { describe, expect, it } from 'vitest';
 import { findBannedWords } from '../evidence';
 import { TAG_TEXT, WATCHMAN } from './copy';
 import type { LotTag } from './copy';
-import { dismiss, DISMISSED_KEY, idleDue, IDLE_MS, isDismissed, SLIP_MS, SLIP_START, slipReduce, watchmanLine } from './watchman';
+import { dismiss, DISMISSED_KEY, idleDue, IDLE_MS, isDismissed, SCROLL_FOLD_PX, scrollFolds, SLIP_MS, SLIP_START, slipReduce, watchmanLine } from './watchman';
 import type { Situation } from './watchman';
 import { Watchman } from './WatchmanFigure';
 import { NotFoundPage } from './NotFoundPage';
+
+describe('the slip folds on a scroll on the Result (session 061)', () => {
+  it('folds only past 200 px from where it opened, either way', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 5000 }), fc.integer({ min: -3000, max: 3000 }), (base, d) => {
+        expect(scrollFolds(base, base + d)).toBe(Math.abs(d) > SCROLL_FOLD_PX);
+      }),
+    );
+  });
+});
 
 const TAGS = Object.keys(TAG_TEXT) as LotTag[];
 

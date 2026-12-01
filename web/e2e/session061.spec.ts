@@ -219,5 +219,36 @@ for (const size of SIZES) {
       await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
       expect(await asked()).toBe(2);
     });
+
+    test('on the Result the watchman’s slip folds after a 200 px scroll; the ghost stays and a tap unfolds it', async ({ page }) => {
+      await page.goto(`/lot/${PERCY}`);
+      const watchman = page.getByTestId('lc-watchman');
+      await expect(page.getByTestId('lc-slip')).toBeVisible();
+      await page.waitForTimeout(700);
+      const scrollTo = (y: number) => page.evaluate((top) => ((document.querySelector('.page-scroll') as HTMLElement).scrollTop = top), y);
+      await scrollTo(150);
+      await page.waitForTimeout(100);
+      await expect(watchman).toHaveAttribute('data-slip', 'open');
+      await scrollTo(260);
+      await expect(watchman).toHaveAttribute('data-slip', 'folded');
+      await expect(page.getByTestId('lc-watchman-ghost')).toBeVisible();
+      await scrollTo(0);
+      await page.waitForTimeout(100);
+      await expect(watchman).toHaveAttribute('data-slip', 'folded');
+      await page.getByTestId('lc-watchman-ghost').click();
+      await expect(watchman).toHaveAttribute('data-slip', 'open');
+    });
+
+    test('the map’s watchman: after a zoom that leaves the middle in fog he says what fog means', async ({ page }) => {
+      const view = await openMap(page);
+      await expect(page.getByTestId('lc-slip-text')).toHaveText('Drag to wander. The lit lots have something under them.');
+      await view.focus();
+      // Move the block off to the side, then zoom in: the middle of the view is fog.
+      for (let i = 0; i < (size.name === 'desktop' ? 8 : 4); i++) await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('+');
+      await expect(page.getByTestId('lc-slip-text')).toHaveText("Fog means I haven't dug there. Yet.");
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/map-fog-${size.name}.png` });
+    });
   });
 }

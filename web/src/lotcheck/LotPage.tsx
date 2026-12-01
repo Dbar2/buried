@@ -375,7 +375,7 @@ export function LotPage() {
       {check?.kind === 'check' && prepared ? (
         <Body check={check} data={{ ...prepared, buildings: buildingsLayer, pictures }} afterPaint={afterPaint} planReady={planReady} onLensUsed={onLensUsed} onPlanReady={onPlanReady} />
       ) : null}
-      <Watchman line={said} />
+      <Watchman line={said} foldOnScroll />
     </main>
   );
 }

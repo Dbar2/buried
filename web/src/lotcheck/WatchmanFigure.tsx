@@ -5,7 +5,7 @@ import { liftAbove } from './lens';
 import type { Rect } from './lens';
 import { ART } from './night';
 import { sound } from './sound';
-import { dismiss, isDismissed, SLIP_MS, SLIP_START, slipReduce } from './watchman';
+import { dismiss, isDismissed, scrollFolds, SLIP_MS, SLIP_START, slipReduce } from './watchman';
 
 const isPhone = (): boolean => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 719px)').matches;
 
@@ -72,7 +72,7 @@ function controlRects(own: Element | null): Rect[] {
  * again. On a phone the slip is never over the instruction line or the picture: it sits above them, or is not shown. He is hidden in print (CSS). With no `line` he is not
  * drawn, and he is not drawn once dismissed.
  */
-export function Watchman({ line, action, noLift = false }: { line: string | null; action?: ReactNode; noLift?: boolean }) {
+export function Watchman({ line, action, noLift = false, foldOnScroll = false }: { line: string | null; action?: ReactNode; noLift?: boolean; foldOnScroll?: boolean }) {
   const [gone, send] = useWatchmanDismissed();
   const root = useRef<HTMLElement>(null);
   const slip = useRef<HTMLDivElement>(null);
@@ -118,6 +118,25 @@ export function Watchman({ line, action, noLift = false }: { line: string | null
       document.removeEventListener('change', onUse, true);
     };
   }, []);
+
+  // On the Result (session 061): a scroll of more than SCROLL_FOLD_PX from where the slip opened folds it, so it
+  // never sits over the legend or the picture. The ghost stays; a tap unfolds it.
+  useEffect(() => {
+    if (!foldOnScroll || !state.open) return;
+    const posOf = (target: EventTarget | null): number => (target instanceof Element ? target.scrollTop : window.scrollY);
+    const base = new Map<EventTarget, number>();
+    const scroller = document.querySelector('.page-scroll');
+    if (scroller) base.set(scroller, scroller.scrollTop);
+    base.set(document, window.scrollY);
+    const onScroll = (event: Event) => {
+      const t = event.target === document || event.target === window ? document : event.target;
+      if (!t) return;
+      if (!base.has(t)) base.set(t, posOf(t === document ? null : t));
+      if (scrollFolds(base.get(t) ?? 0, posOf(t === document ? null : t))) dispatch('use');
+    };
+    document.addEventListener('scroll', onScroll, true);
+    return () => document.removeEventListener('scroll', onScroll, true);
+  }, [foldOnScroll, state.open]);
 
   const measure = useCallback(() => {
     const el = slip.current;

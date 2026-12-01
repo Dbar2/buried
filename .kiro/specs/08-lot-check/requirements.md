@@ -461,3 +461,5 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
      in the visit nothing SHALL play, as before.
 18.8 (Session 061.) ON the map, pointing at a lit lot SHALL play `paper`, at most once per 600 ms. `ghost` is once per
      page, and an in-place navigation is a new page.
+14.9 (Session 061, extends 14.8.) ON the Result the slip SHALL fold as soon as the visitor scrolls more than 200 px
+     from where it opened, so it never sits over the legend or the picture. The ghost stays; a tap unfolds it.
