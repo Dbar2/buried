@@ -167,3 +167,46 @@ Properties added:
   than the example address.
 - P18 [PBT] The ledger message names an address that is in the address book (real data), and the message
   has no banned word.
+
+## The outlines, the dig by hand, the map, sound, the mark (session 060)
+
+Pure modules and what they decide:
+
+- `outlines.ts`: `outlineLegend(check)` returns the "where it stood" entries (feature id, chip text "Where the
+  <year> plan letters <name>") and the legend sentence, from the verdict's relation: the lead use of the record
+  sheet (on the lot for tags 4.2 and 4.7, near it for 4.3). `todayLotLine(addresses)` is step 1's line. P19.
+  The frame draws the chips from `chipAnchor(path points, viewBox)` (the top-most point of the outline in per cent
+  of the frame); the overlay SVG takes a `data-emph` attribute to thicken one outline.
+- `digDepth.ts`: `depthRange(n)`, `depthState(depth, n)` (`{ depth, current: number | 'between', shown: number[],
+  atBottom }`), `snapDepth(target, n)` (the detent), `swingStep(state, velocity, dtMs)` (a damped pendulum, at most
+  6 degrees), `autoDepthAt(t, n)` (the automatic descent, 2.5 s per plan), `stepDepth(depth, n, dir)` (reduced
+  motion). `DigOverlay` keeps a target depth fed by wheel, keys, touch and the rail; each frame eases the current
+  depth toward it (none under reduced motion), and draws `depthState`. It calls `preventDefault` on wheel and
+  touchmove (passive: false) and sets `overscroll-behavior: none`, so the page behind does not move. P20.
+- `mapView.ts`: a view is `{ scale, tx, ty }` (screen = content x scale + t), content units are metres from the
+  wider photograph's top-left corner. `toScreen`, `toMap`, `zoomAbout(view, point, factor, limits)`,
+  `clampView(view, viewport, block)` (the block's centre stays inside the viewport), `fitView`, `worldToContent`,
+  `tileMatrix(corners, w, h, origin)` (a CSS matrix that lays a tile in place). P21.
+- `mapLots.ts`: `lotClasses(lotIds, recorded, next)` (recorded wins over next; every lot in one class),
+  `mapCount(recorded, total)` (the card's sentence), `fogLabelPoints`. The recorded set is `industrialLots`, the
+  Landing's own; the next-to set comes from `computeLotCheck` per lot, run in small batches after the map is on
+  screen (until a lot is checked it is drawn as "none", which opens its Result all the same). P22.
+- `sound.ts`: `createSound({ fetch, context, storage, webdriver })` and one shared instance: `unlock()` on the
+  first press, `play(name)`, `rope(speed)`, `setOn(on)`. `soundDefault(stored, reducedMotion)` is pure.
+
+`MapPage.tsx` draws one container moved by `transform: translate() scale()`; inside it the images (positioned in
+content metres, tiles by `tileMatrix`) and one SVG with `vector-effect: non-scaling-stroke` lines. The fog is an
+SVG group masked by the covered area (the union of the plan tiles' map areas, blurred at the edge). The lens is a
+circle holding a second copy of the content with the lens layer, moved against the circle so it is in register.
+
+Properties added:
+
+- P19 [PBT] `outlineLegend`: the sentence says "on this lot" exactly when the lead use's relation is `on`, and
+  "next to this lot" exactly when it is `near`; no entry without a plan year; no banned word.
+- P20 [PBT] `depthState`: the depth is inside the range, `current` is one mark or "between", `shown` depends on the
+  depth only and holds every mark above the lantern; `snapDepth` never leaves the range; `swingStep` never passes
+  6 degrees and settles to 0 with no movement.
+- P21 [PBT] `toMap(toScreen(p)) = p`; `zoomAbout` keeps its point still; `clampView` keeps the block's centre on
+  screen and leaves a view that already does so alone; the scale stays inside the limits.
+- P22 [PBT] `lotClasses`: every lot in exactly one class; the recorded count equals the size of the recorded set
+  among the lots.

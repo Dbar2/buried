@@ -30,7 +30,7 @@ export const AddressCombobox = forwardRef<HTMLInputElement, AddressComboboxProps
   const [active, setActive] = useState(-1);
   // Submitted with text that matches no address (requirement 14.6): the watchman's ledger message.
   const [unknown, setUnknown] = useState(false);
-  // A press on "Dig" flares the lantern for 150 ms (requirement 15.2).
+  // A press on "Dig" flares the lantern for 150 ms (requirement S.2).
   const [flaring, setFlaring] = useState(false);
   const flare = () => {
     setFlaring(true);

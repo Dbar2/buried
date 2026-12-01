@@ -303,6 +303,130 @@ column of text.
 
 ## Small fixes (session 057)
 
-15.1 ON a phone THE suggestion list SHALL NOT cover the "Dig" button: the list (and the messages) open under it.
-15.2 A press on "Dig" or on a lit lot SHALL flare the lantern for 150 ms (none under reduced motion).
-15.3 THE Sources page SHALL list the watchman among the decorative illustrations.
+(Session 060: numbered S.1 to S.3, so that requirements 15 to 19 can follow 14. They were 15.1 to 15.3.)
+
+S.1 ON a phone THE suggestion list SHALL NOT cover the "Dig" button: the list (and the messages) open under it.
+S.2 A press on "Dig" or on a lit lot SHALL flare the lantern for 150 ms (none under reduced motion).
+S.3 THE Sources page SHALL list the watchman among the decorative illustrations.
+
+## Changes to requirements 9 and 14 (session 060)
+
+Two visitors used the live site on Nov 30. The dig was "forced and quick, I can't even read it"; the watchman's
+slip "glitches when you scroll up and down"; the suggestion list had the coverage line showing through it.
+
+- 9.1 now reads: WHEN a visitor chooses an address on the Landing or on the map (field, suggestion, random, a lit
+  lot), THE page SHALL open the dig, then the Result. A direct visit to a Result SHALL NOT open it. UNDER
+  `prefers-reduced-motion` THE dig SHALL open without swing or easing and move one plan per step (16.7).
+- 9.3 now reads: THE visitor drives the dig (requirement 16). "Lower it for me" plays the automatic descent at
+  about 2.5 s per plan. "Skip" and Escape SHALL go to the Result; Enter no longer skips (Enter is not a key that
+  moves the lantern, and the press that started the dig must never skip it). There is no 7 s cap while the visitor
+  drives it; the automatic descent takes at most 2.5 s per plan plus 2 s. [PBT: P9 now holds for the automatic
+  descent only.]
+- 14.2 adds: THE slip's place and whether it is shown SHALL be decided when it opens and on a resize, and SHALL NOT
+  change while the page scrolls.
+- 14.3 adds two lines on the map (17.10).
+
+## Requirement 15: The outlines explained (session 060)
+
+Why: "What is this outline? Is that the old building? Or the parking lot?"
+
+15.1 ON the then-and-now frame, THE lot outline SHALL carry a small paper chip tied to it by a short leader line,
+     "Your lot today", and each "where it stood" outline a chip "Where the <year> plan letters <name>", the year
+     of the plan and its own lettering quoted (or "a use" when the lettering is not quoted, 3.8).
+15.2 THE chips SHALL NOT cover the lens or its label: WHILE the lens is over a chip, the chip SHALL step aside
+     (fade out, opacity only).
+15.3 UNDER the frame THE Result SHALL show a two-row legend, each row with the same line style drawn beside the
+     same words, then one sentence from a pure function: for a use on the lot "The dashed area is where the plan
+     shows it. It overlaps your lot, so the record says 'on this lot'."; for a use only near it "The dashed area
+     is where the plan shows it. It does not reach your lot, so the record says 'next to this lot'." WHEN the
+     plans letter no use on or near the lot THE legend SHALL have the lot row only and no sentence.
+     [PBT: P19. The sentence always agrees with the record's relation.]
+15.4 WHEN a legend row is hovered or focused, THE outline it names SHALL draw thicker in the picture.
+15.5 IN step 1, under the verdict sentence, THE Result SHALL say "Today's lot: <addresses>. Today's buildings are
+     in the photograph under step 2."
+15.6 FOR a lot whose record is "next to this lot", THE "where it stood" outline SHALL be the near use the verdict
+     names, so the dashed line and the sentence agree.
+
+## Requirement 16: A dig the visitor controls (session 060)
+
+16.1 THE lantern's depth SHALL follow the visitor: wheel or trackpad, a touch drag, the arrow keys, Page Up, Page
+     Down and Space. Down lowers it, up raises it. Movement SHALL be eased.
+16.2 THE lantern and rope SHALL swing side to side with the speed of the movement, a few degrees at most, and
+     settle when it stops (a damped pendulum).
+16.3 AT each plan's depth THE lantern SHALL catch (a soft detent) and that plan's slip SHALL unfold and stay until
+     the visitor moves on. Nothing SHALL advance by itself while the visitor drives.
+16.4 A depth rail SHALL show Today and each plan as marks with the lantern's place on it. A click on a mark SHALL
+     lower (or raise) the lantern there.
+16.5 AT the start one line under the lantern SHALL read "Scroll down to lower the lantern." It fades after the
+     first movement. A button "Lower it for me" plays the automatic descent (9.3). WHEN nothing is touched for
+     6 s at the top, the watchman's line "Go on. Scroll down. I'll hold the rope." SHALL appear beside the
+     instruction.
+16.6 REACHING the bottom SHALL play the spade jolt and open the Result. THE key press or click that started the
+     dig SHALL NOT skip or move it.
+16.7 UNDER reduced motion there SHALL be no swing and no easing; each wheel notch, key press or a "Next plan"
+     button SHALL step to the next plan.
+16.8 THE dig SHALL NOT scroll the page behind it, and a downward drag on a phone SHALL NOT trigger
+     pull-to-refresh.
+16.9 [PBT: P20] `depthState(depth, marks)`: for any depth it returns the depth clamped to the range and exactly one
+     of "a current mark" or "between"; the slips shown are a function of the depth alone.
+
+## Requirement 17: The map (session 060)
+
+Why: "What if, how Google is, you can scroll around ... have the old map, 1911, and move through it."
+
+17.1 THE page `/map`, titled "The block by lantern", SHALL show a pan-and-zoom view with no WebGL: one transformed
+     container holding images and an SVG layer. Drag pans; wheel and pinch zoom; "+" and "−" buttons and the
+     keys arrow, "+" and "−" work. THE zoom range SHALL run from the whole 1.6 km wider photograph to about 0.25 m
+     per pixel. [PBT: P21. Screen to map and back is the identity; a zoom about a point keeps that point still;
+     the pan is clamped so the block can always be brought on screen.]
+17.2 A row of years (1911, 1931-35, 1939, Today) SHALL choose the layer: for a plan, the plan plates laid in place
+     on parchment over today's wider photograph, dimmed and fogged; for 1939, `context-1939.jpg` with the block's
+     1939 photograph over it and the caption "placed approximately"; for Today, `context-2025.jpg` with the block's
+     2025 photograph over it.
+17.3 EVERYWHERE the plans do not cover SHALL lie under a slow drifting fog with a soft edge, on every year, with a
+     few quiet labels "Not dug yet". Fog means "not dug yet", never "nothing here".
+17.4 EVERY lot on the block SHALL be drawn. A lot with something recorded on it SHALL glow (a slow pulse, none
+     under reduced motion) and carry a small lantern pin; hover or focus shows a paper chip with its addresses and
+     the plan's lettering; a click starts the dig. A lot that is only next to a recorded site SHALL have a faint
+     outline and open its Result. A lot with no record SHALL be a thin line and open its Result.
+     [PBT: P22. Every lot is in exactly one class; the recorded count equals the Landing's.]
+17.5 THE lantern lens and "Show today underneath" SHALL work as on the Result (13.5, 13.7).
+17.6 A paper card at a corner SHALL say "N lots with something recorded. M lots on this block. One block of
+     Toronto so far." (computed), show the line styles and "Fog: not dug yet".
+17.7 UNDER the map a plain list "Lots with something recorded" SHALL link every recorded lot (its addresses and
+     lettering). It is the map's text equivalent.
+17.8 WAYS in: on the Landing a second, outlined button "Explore the map" beside "Dig"; the Landing's plan picture
+     labelled "Open the map", whose paper margin opens `/map` (its lit lots still start a dig); "Map" in the header
+     before "How it works"; on the Result "See this lot on the map", which opens `/map?lot=<id>`, centred on the
+     lot with it lit.
+17.9 THE wider photographs SHALL load only on `/map`, after the plan tiles. `/map` SHALL transfer at most 2.5 MB
+     with every picture of its first view; the Result keeps its limit (1.4).
+17.10 THE watchman on the map, on arrival: "Drag to wander. The lit lots have something under them." After the
+      first zoom that leaves the middle of the view in fog: "Fog means I haven't dug there. Yet."
+17.11 THE Sources page SHALL list the two wider photographs with the same licence and attribution, and the 1939
+      caveat.
+17.12 NO finding, tag or sentence SHALL be taken from the wider photographs.
+
+## Requirement 18: Sound (session 060)
+
+18.1 NOTHING SHALL play before the visitor's first click, tap or key press on the page. After that sound is on by
+     default at a quiet master volume (about 0.5). A header button ("Sound on" / "Sound off", `aria-pressed`)
+     SHALL turn it off and on, remembered in `localStorage`.
+18.2 `flare` when a dig starts; `rope` looping while the lantern moves, its volume following the lantern's speed
+     and silent when still; `paper` when a slip unfolds; `thud` on the spade jolt; `stamp` when the stamp lands on
+     the Result; `ghost` when the watchman first appears on a page (once per page, never on a scroll).
+18.3 ONE module SHALL own playback (Web Audio, files fetched on first use, failures ignored). UNDER
+     `prefers-reduced-motion` there SHALL be no sound unless the visitor turns it on.
+18.4 IN an automated browser (`navigator.webdriver`) nothing SHALL play unless the test asks
+     (`window.__buriedSoundPlay = true`); a hook `window.__buriedSounds` records every sound requested.
+18.5 THE Sources page SHALL say "Sound effects: generated with ElevenLabs. Decoration."
+18.6 SOUND is decoration. No sound SHALL stand for a finding.
+
+## Requirement 19: The mark (session 060)
+
+19.1 THE mark beside "Buried" SHALL be a small lantern hanging on a short rope above three ground lines that step
+     down like strata, the lowest broken by a small solid square (the thing that is buried). One colour, with the
+     flame in `--lantern`.
+19.2 IT SHALL read at 16 px (favicon), 28 px (header) and 96 px. It SHALL be used in the header, the loading mark,
+     the favicon and the social card if the card carries the mark. Its source is `web/src/shell/BuriedMark.tsx`;
+     a plain SVG copy is `docs/brand/buried-mark.svg`.

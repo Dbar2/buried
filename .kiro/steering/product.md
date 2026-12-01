@@ -57,6 +57,17 @@ curious residents and local-history teachers, who get the same page.
 3. **How it works** (`/how`). Four short steps, one picture each, one line about the dig ("The dig is an
    animation. The lookup itself is instant."), then "Built with Kiro" in a few plain lines (agents
    propose, a person confirms, hooks stop bad writes). Night theme with the lantern.
+4. **The map** (`/map`, session 060). "The block by lantern": the old plan as a place to move around in. Drag
+   and zoom over the plates laid in place, choose a year (1911, 1931-35, 1939, Today), and the lots with
+   something recorded glow; a click digs there. Everywhere the plans do not reach is under fog marked "Not dug
+   yet". A plain list of the recorded lots sits under it for anyone who cannot use a map. Reached from the
+   Landing ("Explore the map"), the header ("Map") and the Result ("See this lot on the map").
+
+The dig is driven by the visitor (session 060): scrolling, dragging or the arrow keys lower the lantern, it
+catches at each plan's depth and its slip stays until the visitor moves on. "Lower it for me" plays it.
+
+Sound (session 060): short effects (the lantern's flare, the rope, a paper slip, the spade, the stamp, the
+watchman) after the visitor's first press, quiet, with "Sound off" in the header.
 
 The lot check needs no WebGL and does not fetch the Unity Player on first load.
 
@@ -192,6 +203,12 @@ condition. Outside the coverage area, say "Not reconstructed yet." Nothing else.
     the same sentence check. They never imply a computation in progress, and the How page says so.
     The watchman (session 057), the small ghost who guides a visitor, is decoration under the same rule:
     his lines say what to do next and never state a finding, a use, a year or a tag.
+18. **The map's wider photographs are for looking.** The 1.6 km photographs on `/map` (2025, 1939) never produce
+    a finding, a tag, a class of lot or a sentence. A lot's class on the map (recorded, next to, none) comes from
+    the same code as the Landing and the Result.
+19. **Fog means "not dug yet", never "nothing here".** The map's fog marks where the plans Buried has read do not
+    reach. Its label is "Not dug yet". No page reads fog as an absence.
+20. **Sound is decoration.** No sound stands for a finding, and nothing plays before the visitor's first press.
 
 ## Tone
 

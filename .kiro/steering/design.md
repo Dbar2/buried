@@ -21,8 +21,10 @@ laid over it. A page is a column of plain sections separated by hairlines, with 
 
 ## Identity
 
-- Wordmark "Buried" in Libre Baskerville. Tagline: "Forgotten maps, rebuilt with proof." Mark: the
-  core-sample lens, a thin circle holding three or four strata lines (favicon, loading mark).
+- Wordmark "Buried" in Libre Baskerville. Tagline: "Forgotten maps, rebuilt with proof." Mark (session 060): a
+  small lantern hanging on a short rope above three ground lines stepping down like strata, the lowest broken by a
+  small solid square, the thing that is buried. One colour, the flame in `--lantern`. Source
+  `web/src/shell/BuriedMark.tsx`; favicon, header and loading mark. (It was the core-sample lens.)
 - Motifs, used lightly: survey marks, a registration cross in a corner, plate borders, sheet
   numbers. Real scans are the only evidence imagery. The six illustrations in `web/public/lotcheck/art/`
   (lantern, earth cross-section, paper, skyline, spade, watchman) are decoration made with an image model; the Sources
@@ -102,10 +104,16 @@ anywhere.
     (scale and opacity), the recorded lots begin to glow one after another (80 ms apart). After that: the
     flame flickers (opacity, 3 to 5 s), fog drifts (translate, 60 s), recorded lots pulse slowly (opacity,
     3.2 s), and a soft pool of light follows the pointer over the map.
-  - The dig (an overlay when a visitor chooses an address on the Landing): about 4.5 s with two plans. 0.8 s
-    to break ground, 1.2 s per layer (0.6 s down, 0.6 s paused with its paper slip), 0.8 s at the bottom,
-    0.5 s dark beat. Never longer than 7 s. Skip, Escape and Enter end it. A direct visit to a Result does not
-    play it.
+  - The dig (an overlay when a visitor chooses an address on the Landing or the map; session 060, driven by the
+    visitor): the lantern's depth follows the wheel, a touch drag and the keys, eased (transform). The lantern and
+    rope swing as a damped pendulum, at most 6 degrees, with the speed of the movement, and settle when it stops.
+    At each plan the lantern catches (a soft detent) and the slip unfolds (transform and opacity, 200 ms) and
+    stays. "Lower it for me": about 2.5 s per plan. At the bottom: a 2 px jolt, 0.5 s dark beat, the Result.
+    Skip and Escape end it. A direct visit to a Result does not play it.
+  - The map (session 060): pan and zoom move one container (transform only; a zoom from a button eases over
+    200 ms). The fog drifts (translate, 60 s). Recorded lots pulse slowly (opacity, 3.2 s). A year change
+    crossfades (opacity, 400 ms).
+  - The outline chips on the frame (session 060) fade out of the lens's way (opacity, 150 ms).
   - The reveal on the Result: the sheet rises into place (0.6 s), the stamp comes down 0.4 s after (scale 1.5
     to 1 with a little overshoot, the sheet nudges 1 px), the dashed "where it stood" outline breathes (4 s),
     the rows arrive one after another (120 ms apart). Settled by about 2.4 s.
@@ -117,9 +125,20 @@ anywhere.
     bobs 6 px over 4 s (transform) for as long as he is on screen.
   - Buttons: the "Dig" label nudges down 1 px on hover and focus. Focus rings change in 150 ms. A press
     flares the lantern for 150 ms (opacity and scale of one ring).
-- `prefers-reduced-motion`: no overlay, no crossfade, no lens easing, no pulse, no flicker, no drift, no
-  bob, no drift-up. Every page cuts to its end state and the Result shows the stamp in place; the watchman
-  is simply there.
+- `prefers-reduced-motion`: no crossfade, no lens easing, no pulse, no flicker, no drift, no
+  bob, no drift-up. The dig opens with no swing or easing and moves one plan per step (session 060; before that
+  there was no overlay at all). Every page cuts to its end state and the Result shows the stamp in place; the
+  watchman is simply there. No sound unless the visitor turns it on.
+
+## Sound (session 060)
+
+- Six short effects in `web/public/lotcheck/sound/` (generated with ElevenLabs; the Sources page says so). They are
+  decoration and never stand for a finding.
+- Nothing plays before the visitor's first click, tap or key press. Then on by default at master volume 0.5; the
+  header's "Sound on" / "Sound off" toggle (`aria-pressed`) is remembered in `localStorage`.
+- `flare` when a dig starts; `rope` looping while the lantern moves, its volume following the lantern's speed
+  (silent when still); `paper` when a slip unfolds; `thud` on the spade jolt; `stamp` when the stamp lands; `ghost`
+  when the watchman first appears on a page, once per page.
 - Block page Raise: today's blocks sink flat to a thin `--block` outline at about 35 per cent
   (600 ms), the sheet brightens, then ghosts rise staggered, nearest the first find first. Ink edges
   draw on, then fill. Settled by 2.2 s. Era change: a 600 to 900 ms crossfade. The camera is still
@@ -170,8 +189,14 @@ record is a parchment sheet (`paper.webp`) lying in the dark with `--ink` text, 
 rows' crops and the provenance strip keep their paper rules. Illustrations are decoration only: they never
 carry a claim. Weights: the Landing may transfer 950 KB and the Result 700 KB before the tile.
 
-- **Header.** Slim `--soot` band: wordmark left; "How it works" and "Sources" right; hairline rule in
-  `--copper`. The mark glows faintly `--lantern` on these pages.
+- **Header.** Slim `--soot` band: wordmark left; "Map", "How it works" and "Sources" right, then the sound toggle;
+  hairline rule in `--copper`. The mark's flame glows faintly `--lantern` on these pages.
+- **The map** (`/map`, session 060). Night. The view fills the width below the header, at least 70 per cent of
+  the window's height. Plans on parchment, the wider photograph dimmed beneath, fog in `--haze` beyond the plans.
+  Lots: recorded ones a `--lantern` stroke in an `--ink` casing with a slow pulse and a small lantern pin; next-to
+  ones a faint dashed `--parchment-dim` line; the rest 1 px `--rule`. The paper card (count, legend, "Fog: not dug
+  yet") sits at the lower right on a wide window and under the map on a phone. The years row and the zoom buttons
+  sit at the top left of the view, outlined controls on soot.
 - **Landing** (`/`). Night. The skyline along the top, low fog. Left column: kicker, headline ("What is
   buried under your address?", Baskerville, large, `--parchment`), one sentence, the address combobox and
   the "Dig" button side by side (stacked on a phone), "or dig somewhere at random", then the computed fact

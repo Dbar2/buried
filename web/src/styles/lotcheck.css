@@ -1071,7 +1071,7 @@
     flex-direction: column;
   }
 
-  /* The field, then "Dig", then the list and the messages: the list opens under the button, never over it (requirement 15.1). */
+  /* The field, then "Dig", then the list and the messages: the list opens under the button, never over it (requirement S.1). */
   .lc-combo {
     display: contents;
   }

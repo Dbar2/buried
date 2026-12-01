@@ -60,5 +60,16 @@ One builder session, in order. **(demo)** marks what the demo video needs. Recor
 - [x] 27. "As it may have looked" under the years. (13.10)
 - [x] 28. Plain section headings, the proof wording. (13.11, 3.4)
 - [x] 29. The watchman: `copy.ts`, `watchman.ts`, `WatchmanFigure.tsx`, the ledger message, the unknown route. (14, P16 to P18)
-- [x] 30. Small fixes: the phone suggestion list (under the button on a phone), the press flare, the Sources page. (15)
+- [x] 30. Small fixes: the phone suggestion list (under the button on a phone), the press flare, the Sources page. (S.1 to S.3; numbered 15 until session 060)
 - [x] 31. Browser tests, final runs, notes.
+
+## Session 060: the map, a dig you control, sound, the outlines, a new mark
+
+- [x] 32. Write it down: requirements 15 to 19, changes to 9 and 14, design notes, P19 to P22, steering. (0)
+- [ ] 33. Two bugs: the watchman's slip during a scroll; the suggestion list above everything. (14.2, 8)
+- [ ] 34. The outlines explained: `outlines.ts`, chips, legend, step 1's line. (15, P19)
+- [ ] 35. The dig by hand: `digDepth.ts`, `DigOverlay.tsx`, tests. (16, 9, P20)
+- [ ] 36. The map: `mapView.ts`, `mapLots.ts`, `MapPage.tsx`, route, ways in, Sources rows, weight. (17, P21, P22)
+- [ ] 37. Sound: `sound.ts`, the header button, the hooks, Sources line. (18)
+- [ ] 38. The mark: `BuriedMark.tsx`, favicon, `docs/brand/buried-mark.svg`. (19)
+- [ ] 39. Browser tests, final runs, screenshots, notes.
