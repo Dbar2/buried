@@ -4,6 +4,7 @@ import { makeSheetTransform, ringsToPath, worldToPixel } from '../block/sheetTra
 import type { TileCorners } from '../block/sheetTransform';
 import { plainYears, sheetNumber } from '../evidence';
 import { lotLink } from '../place/placeLink';
+import { navigate } from '../shell/navigate';
 import { PRESENT_SOURCES } from '../report/buildReport';
 import { ringsOf } from '../report/cropPlan';
 import { listOf } from '../report/sentence';
@@ -98,7 +99,7 @@ export function LandingPage() {
   // The dig is built from the same function the Result uses, with the records the Landing already holds.
   const buildDig = useCallback(() => (data && dig ? computeLotCheck(data, dig, undefined, window.location.origin) : null), [data, dig]);
   const finishDig = useCallback(() => {
-    if (dig) window.location.assign(lotLink(dig));
+    if (dig) navigate(lotLink(dig));
   }, [dig]);
 
   // Back from the Result by the browser's button: the page comes back from the cache with no dig playing.
@@ -213,7 +214,7 @@ export function LandingPage() {
           className="lc-paper"
           onClick={(e) => {
             if (e.target instanceof Element && e.target.closest('a, button')) return;
-            window.location.assign('/map');
+            navigate('/map');
           }}
           data-testid="lc-paper"
         >

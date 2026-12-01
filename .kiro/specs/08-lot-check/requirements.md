@@ -450,3 +450,14 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
 17.16 A double click or a double tap SHALL zoom in about the point (on a lit lot, the first click or tap already
       starts the dig, so the zoom applies off the lit lots). A "Back to the block" button SHALL be shown whenever the
       block is not wholly in view and SHALL return to the opening view (17.13).
+1.6  (Session 061.) BETWEEN the Landing, the map and the Result (`/`, `/map`, `/lot/<id>`, `/place?lot=`), the end of
+     the dig and plain clicks on links SHALL move in place with the History API (`web/src/shell/navigate.ts`), with no
+     page load: the URL, the title, the scroll position (top) and focus (the new page's heading, unless the page moves
+     it, as the Landing's field after "Dig another address") SHALL be as after a load, and Back SHALL work. Every other
+     route, and a reload of any URL, SHALL be a full page load.
+18.7 (Session 061, refines 18.1.) THE first press of a visit SHALL be remembered in `sessionStorage`
+     (`buried.pressed`). ON a fresh load with that flag a sound SHALL be tried; IF the browser does not let it start,
+     it SHALL be queued and played on the next press if that comes within 1.5 s, and dropped otherwise. With no press
+     in the visit nothing SHALL play, as before.
+18.8 (Session 061.) ON the map, pointing at a lit lot SHALL play `paper`, at most once per 600 ms. `ghost` is once per
+     page, and an in-place navigation is a new page.

@@ -162,5 +162,62 @@ for (const size of SIZES) {
       await expect(page.getByTestId('map-back')).toHaveCount(0);
       await expect.poll(() => view.getAttribute('data-block-px')).toBe(opening);
     });
+
+    test('the dig ends on the Result without a page load, and the lot check links move in place', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByTestId('lc-fact')).toBeVisible();
+      await page.evaluate(() => ((window as unknown as { __samePage: number }).__samePage = 1));
+      const same = () => page.evaluate(() => (window as unknown as { __samePage?: number }).__samePage === 1);
+      const asked = () => page.evaluate(() => (window as unknown as { __buriedSounds?: string[] }).__buriedSounds ?? []);
+      await page.getByTestId('lc-address').fill('2A Percy St');
+      await page.getByTestId('lc-address').press('Enter');
+      await expect(page.getByTestId('dig')).toBeVisible();
+      await page.getByTestId('dig-skip').click();
+      await expect(page).toHaveURL(new RegExp(`/lot/${PERCY}$`));
+      await expect(page.getByTestId('lc-title')).toBeVisible();
+      expect(await same(), 'no page load between the dig and the Result').toBe(true);
+      await expect(page).toHaveTitle(/Percy St/);
+      await expect(page.getByTestId('lc-title')).toBeFocused();
+      expect(await page.evaluate(() => (document.querySelector('.page-scroll') as HTMLElement).scrollTop)).toBe(0);
+      // The stamp is asked for on the same page the visitor pressed on, so it can sound.
+      await expect.poll(asked, { timeout: 4000 }).toContain('stamp');
+      // The Result's links to the map and back to the Landing move in place too.
+      await page.getByTestId('lc-on-map').click();
+      await expect(page).toHaveURL(new RegExp(`/map\\?lot=${PERCY}$`));
+      await expect(page.getByTestId('map-view')).toHaveAttribute('data-ready', 'true');
+      await expect(page.getByTestId('nav-map')).toHaveAttribute('aria-current', 'page');
+      expect(await same()).toBe(true);
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`/lot/${PERCY}$`));
+      await expect(page.getByTestId('lc-title')).toBeVisible();
+      await page.getByTestId('lc-another').click();
+      await expect(page).toHaveURL(/\/#dig$/);
+      await expect(page.getByTestId('lc-address')).toBeFocused();
+      expect(await same()).toBe(true);
+      // Other pages still load in full, and a reload of a Result still works.
+      await page.getByTestId('nav-how').click();
+      await expect(page).toHaveURL(/\/how$/);
+      expect(await same(), 'the How page is a full load').toBe(false);
+      await page.goto(`/lot/${PERCY}`);
+      await page.reload();
+      await expect(page.getByTestId('lc-title')).toBeVisible();
+    });
+
+    test('hovering a lit lot on the map asks for the paper sound, at most once per 600 ms', async ({ page }) => {
+      test.skip(size.name !== 'desktop', 'hover is for a mouse');
+      await openMap(page);
+      const asked = () => page.evaluate(() => ((window as unknown as { __buriedSounds?: string[] }).__buriedSounds ?? []).filter((s) => s === 'paper').length);
+      const lots = page.getByTestId('map-lot-recorded');
+      const a = (await lots.nth(0).boundingBox()) as Rect;
+      const b = (await lots.nth(5).boundingBox()) as Rect;
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await page.mouse.move(10, 10);
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      expect(await asked()).toBe(1);
+      await page.waitForTimeout(700);
+      await page.mouse.move(10, 10);
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      expect(await asked()).toBe(2);
+    });
   });
 }

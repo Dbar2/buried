@@ -4,6 +4,7 @@ import type { Pt } from '../block/sheetTransform';
 import { plainYears } from '../evidence';
 import type { PolygonalGeometry } from '../evidence';
 import { lotLink } from '../place/placeLink';
+import { navigate } from '../shell/navigate';
 import { PRESENT_SOURCES } from '../report/buildReport';
 import { ringsOf } from '../report/cropPlan';
 import { listOf } from '../report/sentence';
@@ -20,6 +21,7 @@ import type { Box, Frame, Limits, View } from './mapView';
 import { ART, Fog } from './night';
 import type { Photo } from './photos';
 import { loadContext, loadPhotos } from './usePictures';
+import { sound } from './sound';
 import { useLotData } from './useLotData';
 import { Watchman } from './WatchmanFigure';
 import '../styles/lotcheck.css';
@@ -484,7 +486,7 @@ export function MapPage() {
 
   const buildDig = useCallback(() => (data && dig ? computeLotCheck(data, dig, undefined, window.location.origin) : null), [data, dig]);
   const finishDig = useCallback(() => {
-    if (dig) window.location.assign(lotLink(dig));
+    if (dig) navigate(lotLink(dig));
   }, [dig]);
   useEffect(() => {
     const onShow = (event: PageTransitionEvent) => {
@@ -659,7 +661,11 @@ export function MapPage() {
                         e.preventDefault();
                         setDig(l.id);
                       }}
-                      onPointerEnter={() => l.cls === 'recorded' && setHover(l.id)}
+                      onPointerEnter={() => {
+                        if (l.cls !== 'recorded') return;
+                        setHover(l.id);
+                        sound.hover();
+                      }}
                       onPointerLeave={() => setHover(null)}
                       onFocus={() => l.cls === 'recorded' && setHover(l.id)}
                       onBlur={() => setHover(null)}

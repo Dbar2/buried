@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { Fragment, lazy, Suspense, useEffect } from 'react';
 import { routeFor } from './place/placeLink';
 import { Header } from './shell/Header';
 import { Loading } from './shell/Mark';
+import { navigate, settleNewPage, softLinkTarget, useLocationKey } from './shell/navigate';
 import { SetPageTitle } from './shell/SetPageTitle';
 
 // The Explorer is loaded on demand: the lot check pages never pull in the Explorer, the bridge or Unity.
@@ -27,10 +28,43 @@ const ReportRoute = lazy(() => import('./report/ReportRoute').then((m) => ({ def
  * Routes (`routeFor`, spec 08 requirement 1.1): `/` is the Landing, `/lot/<id>` and `/place?lot=` the Result,
  * `/how` the How page, `/block` and `/find/<slug>` the Block page, `/explorer` the Explorer on its own (so is
  * `/` with a query, as the Studio's links use), `/studio` the Studio, `/report` the Report (the print and
- * share target), `/sources` the Sources page. `/walk` is parked and not routed. No router library: a full
- * page load per route is enough.
+ * share target), `/sources` the Sources page. `/walk` is parked and not routed. No router library. Between the
+ * Landing, the map and the Result, links and the end of the dig move in place with the History API
+ * (`shell/navigate.ts`, session 061), so sound that needs a press carries on; every other route is a full page load,
+ * and so is any reload. Each location gets a fresh page tree (keyed), so a page starts as it would on a load.
  */
 export function App() {
+  const location = useLocationKey();
+  // Plain clicks on links between the lot check pages are followed in place.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const to = softLinkTarget(event);
+      if (to === null) return;
+      event.preventDefault();
+      navigate(to);
+    };
+    let last = `${window.location.pathname}${window.location.search}`;
+    const onPop = () => {
+      const now = `${window.location.pathname}${window.location.search}`;
+      if (now !== last) settleNewPage();
+      last = now;
+    };
+    const onNav = () => {
+      last = `${window.location.pathname}${window.location.search}`;
+    };
+    document.addEventListener('click', onClick);
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('buried:navigated', onNav);
+    return () => {
+      document.removeEventListener('click', onClick);
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('buried:navigated', onNav);
+    };
+  }, []);
+  return <Fragment key={location}>{page()}</Fragment>;
+}
+
+function page() {
   const route = routeFor(window.location.pathname, window.location.search);
   switch (route) {
     case 'landing':

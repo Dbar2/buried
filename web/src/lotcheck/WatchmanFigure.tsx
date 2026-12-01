@@ -15,8 +15,9 @@ const HEADER_PX = 56;
 /** The one re-check after the slip opens, once the page's data has had time to arrive. */
 const SETTLE_MS = 600;
 
-/** He makes his sound once per page load. */
-let ghostSounded = false;
+/** He makes his sound once per page (the page's path and query; an in-place navigation is a new page). */
+let ghostSoundedFor: string | null = null;
+const pageKey = (): string => (typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '');
 
 /** The instruction line and the picture of the compare view, when they are in view: on a phone the slip is never over them. */
 function pictureRects(): Rect[] {
@@ -84,8 +85,8 @@ export function Watchman({ line, action, noLift = false }: { line: string | null
 
   // The first time he appears on a page, a soft sound (requirement 18.2): once per page, never on a scroll.
   useEffect(() => {
-    if (gone || line === null || ghostSounded) return;
-    ghostSounded = true;
+    if (gone || line === null || ghostSoundedFor === pageKey()) return;
+    ghostSoundedFor = pageKey();
     sound.play('ghost');
   }, [gone, line]);
 
