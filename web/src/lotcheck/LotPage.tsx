@@ -19,6 +19,7 @@ import { ART, Fog, RegistrationCrosses } from './night';
 import { InscriptionBlock, StepLabel, Stamp } from './RecordSheet';
 import { onLotFeatureIds, viewsOnLot } from './photos';
 import { outlineLegend, todayLotLine } from './outlines';
+import { sound } from './sound';
 import { Postcards } from './Postcard';
 import { usePictures } from './usePictures';
 import type { Pictures } from './usePictures';
@@ -35,6 +36,9 @@ import '../styles/night.css';
  * The `/block` and `/find/<slug>` routes still work. The maintainer turns this on after the Player is rebuilt.
  */
 export const BLOCK_LINK_SHOWN = false;
+
+/** When the stamp lands: the sheet rises in 0.6 s and the stamp comes down 0.4 s after. */
+const STAMP_LANDS_MS = 1000;
 
 type Layer = PresentLayer | undefined;
 
@@ -151,6 +155,13 @@ function Body({ check, data, afterPaint, planReady, onLensUsed, onPlanReady }: {
   // Focus lands on the title once the check is on screen.
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
+  }, []);
+
+  // The stamp lands 1 s after the sheet starts to rise (design.md "Motion"); at once under reduced motion.
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const timer = window.setTimeout(() => sound.play('stamp'), reduced ? 0 : STAMP_LANDS_MS);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const plans: ComparePlan[] = check.compare.planSourceIds.flatMap((id) => {

@@ -1,4 +1,5 @@
 import { Mark } from './Mark';
+import { SoundToggle } from './SoundToggle';
 
 /**
  * The Shell's header (design.md "Identity", "The lot check pages"; spec 08): the core-sample mark and
@@ -38,6 +39,8 @@ export function Header({ current, address, era }: { current: HeaderPage; address
           Sources
         </a>
       </nav>
+      {/* Sound is for the night pages only; the Report, the Studio and the 3D pages have none. */}
+      {current === 'landing' || current === 'lot' || current === 'how' || current === 'map' ? <SoundToggle /> : null}
     </header>
   );
 }

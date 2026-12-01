@@ -250,6 +250,10 @@ export function SourcesView({ data }: { data: SourcesData }) {
         <h2 id="sources-illustrations">Illustrations</h2>
         <p>{ILLUSTRATIONS_LINE}</p>
       </section>
+      <section aria-labelledby="sources-sound" data-testid="sources-sound">
+        <h2 id="sources-sound">Sound</h2>
+        <p>Sound effects: generated with ElevenLabs. Decoration.</p>
+      </section>
     </>
   );
 }

@@ -298,6 +298,36 @@ for (const size of SIZES) {
       await expect(page).toHaveURL(new RegExp(`/lot/${PERCY}$`));
     });
 
+    test('sound: a header toggle, remembered, and the dig asks for its sounds', async ({ page }) => {
+      await page.goto('/');
+      const toggle = page.getByTestId('sound-toggle');
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      await expect(toggle).toHaveAccessibleName('Sound on');
+      await finite(page);
+      await page.locator('.site-header').screenshot({ path: `${OUT}/mark-header-${size.name}.png` });
+      const asked = () => page.evaluate(() => (window as unknown as { __buriedSounds?: string[] }).__buriedSounds ?? []);
+      await expect(page.getByTestId('lc-fact')).toBeVisible();
+      await page.getByTestId('lc-address').fill('2A Percy St');
+      await page.getByTestId('lc-address').press('Enter');
+      await expect(page.getByTestId('dig-slip').first()).toBeAttached();
+      await expect.poll(asked).toContain('flare');
+      await page.waitForTimeout(700);
+      await page.keyboard.press('PageDown');
+      await expect.poll(asked).toContain('paper');
+      await expect.poll(asked).toContain('rope');
+      for (let i = 0; i < 3; i++) await page.keyboard.press('PageDown');
+      await expect(page).toHaveURL(/\/lot\/5451729$/);
+      // The Result: off, and the choice is remembered.
+      await page.getByTestId('sound-toggle').click();
+      await expect(page.getByTestId('sound-toggle')).toHaveAttribute('aria-pressed', 'false');
+      await page.reload();
+      await expect(page.getByTestId('sound-toggle')).toHaveAttribute('aria-pressed', 'false');
+      expect(await page.evaluate(() => localStorage.getItem('buried.sound'))).toBe('off');
+      await page.goto('/sources');
+      await expect(page.getByTestId('sources-sound')).toContainText('Sound effects: generated with ElevenLabs. Decoration.');
+      await expect(page.getByTestId('sources-context')).toBeVisible();
+    });
+
     test('the ways into the map from the Landing', async ({ page }) => {
       await page.goto('/');
       await expect(page.getByTestId('lc-map-button')).toHaveText('Explore the map');

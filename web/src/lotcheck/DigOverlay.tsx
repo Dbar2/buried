@@ -9,10 +9,8 @@ import type { LotCheck } from './lotCheck';
 import { ART } from './night';
 import { imaginedLine, streetCaption, streetViewForSlip } from './photos';
 import type { ImaginedView } from './photos';
+import { sound } from './sound';
 import { loadImagined } from './usePictures';
-
-/** Sound arrives in its own change (requirement 18); until then these do nothing. */
-const sound = { play: (_name: string): void => undefined, rope: (_speed: number): void => undefined };
 
 /** The imagined thumbnail on a slip (requirement 12.3). */
 const THUMB_WIDTH_PX = 96;

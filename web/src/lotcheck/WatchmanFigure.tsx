@@ -4,6 +4,7 @@ import * as copy from './copy';
 import { liftAbove } from './lens';
 import type { Rect } from './lens';
 import { ART } from './night';
+import { sound } from './sound';
 import { dismiss, isDismissed, SLIP_MS, SLIP_START, slipReduce } from './watchman';
 
 const isPhone = (): boolean => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 719px)').matches;
@@ -13,6 +14,9 @@ const HEADER_PX = 56;
 
 /** The one re-check after the slip opens, once the page's data has had time to arrive. */
 const SETTLE_MS = 600;
+
+/** He makes his sound once per page load. */
+let ghostSounded = false;
 
 /** The instruction line and the picture of the compare view, when they are in view: on a phone the slip is never over them. */
 function pictureRects(): Rect[] {
@@ -77,6 +81,13 @@ export function Watchman({ line, action, noLift = false }: { line: string | null
   // The slip starts unfolded: it folds after SLIP_MS, and a new line or a tap on him unfolds it again.
   const [state, dispatch] = useReducer(slipReduce, SLIP_START);
   const seenLine = useRef(line);
+
+  // The first time he appears on a page, a soft sound (requirement 18.2): once per page, never on a scroll.
+  useEffect(() => {
+    if (gone || line === null || ghostSounded) return;
+    ghostSounded = true;
+    sound.play('ghost');
+  }, [gone, line]);
 
   useEffect(() => {
     if (line !== seenLine.current) {
