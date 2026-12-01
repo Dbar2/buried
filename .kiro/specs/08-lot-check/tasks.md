@@ -68,7 +68,7 @@ One builder session, in order. **(demo)** marks what the demo video needs. Recor
 - [x] 32. Write it down: requirements 15 to 19, changes to 9 and 14, design notes, P19 to P22, steering. (0)
 - [x] 33. Two bugs: the watchman's slip during a scroll; the suggestion list above everything. (14.2, 8)
 - [x] 34. The outlines explained: `outlines.ts`, chips, legend, step 1's line. (15, P19)
-- [ ] 35. The dig by hand: `digDepth.ts`, `DigOverlay.tsx`, tests. (16, 9, P20)
+- [x] 35. The dig by hand: `digDepth.ts`, `DigOverlay.tsx`, tests. (16, 9, P20)
 - [ ] 36. The map: `mapView.ts`, `mapLots.ts`, `MapPage.tsx`, route, ways in, Sources rows, weight. (17, P21, P22)
 - [ ] 37. Sound: `sound.ts`, the header button, the hooks, Sources line. (18)
 - [ ] 38. The mark: `BuriedMark.tsx`, favicon, `docs/brand/buried-mark.svg`. (19)

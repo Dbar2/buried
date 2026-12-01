@@ -113,18 +113,25 @@ for (const size of SIZES) {
 test.describe('the dig runs as a visitor sees it', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('it takes about 4.5 s with two plans, never 7, and ends on the Result', async ({ page }) => {
+  test('it waits for the visitor, and "Lower it for me" takes about 2.5 s a plan, then the Result', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('lc-fact')).toBeVisible();
     await page.getByTestId('lc-address').fill('2A Percy St');
     await page.getByTestId('lc-address').press('Enter');
-    await expect(page.getByTestId('dig')).toBeVisible();
+    const dig = page.getByTestId('dig');
+    await expect(dig).toBeVisible();
+    await expect(page.getByTestId('dig-instruction')).toHaveText('Scroll down to lower the lantern.');
+    // Nothing advances by itself (session 060, requirement 16.3).
+    await page.waitForTimeout(1500);
+    await expect(page).toHaveURL(/\/$/);
+    expect(Number(await dig.getAttribute('data-depth'))).toBeLessThan(0);
     const began = Date.now();
-    await page.waitForURL(/\/lot\/5451729$/, { timeout: 9000 });
+    await page.getByTestId('dig-auto').click();
+    await page.waitForURL(/\/lot\/5451729$/, { timeout: 12000 });
     const took = Date.now() - began;
-    console.log(`the dig took ${took} ms`);
-    expect(took).toBeGreaterThan(3500);
-    expect(took).toBeLessThan(7000);
+    console.log(`the automatic descent took ${took} ms`);
+    expect(took).toBeGreaterThan(5000);
+    expect(took).toBeLessThan(9000);
   });
 
   test('a direct visit to a Result plays no dig', async ({ page }) => {
@@ -147,12 +154,21 @@ test.describe('the dig runs as a visitor sees it', () => {
 test.describe('reduced motion', () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
 
-  test('there is no overlay, and the Result gives the same verdict', async ({ page }) => {
+  test('the dig opens with no swing and steps one plan at a time, and the Result gives the same verdict', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('lc-fact')).toBeVisible();
     await page.getByTestId('lc-address').fill('2A Percy St');
     await page.getByTestId('lc-address').press('Enter');
-    await expect(page.getByTestId('dig')).toHaveCount(0);
+    const dig = page.getByTestId('dig');
+    await expect(dig).toBeVisible();
+    await expect(page.getByTestId('dig-auto')).toHaveCount(0);
+    const next = page.getByTestId('dig-next');
+    for (const mark of ['0', '1', '2']) {
+      await next.click();
+      await expect(dig).toHaveAttribute('data-active-mark', mark);
+      await expect(dig).toHaveAttribute('data-swing', '0.00');
+    }
+    await next.click();
     await expect(page).toHaveURL(/\/lot\/5451729$/);
     await expect(page.getByTestId('lc-tag')).toHaveText('Past industrial use recorded');
   });
@@ -237,6 +253,8 @@ test.describe('the reveal', () => {
     await page.waitForTimeout(1500);
     await expect(page.getByTestId('dig')).toBeVisible();
     await expect(page).not.toHaveURL(/\/lot\//);
+    // The dig waits for the visitor (session 060): Page Down to the bottom opens the Result.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('PageDown');
     await page.waitForURL(/\/lot\/\d+$/, { timeout: 9000 });
     await expect(page.getByTestId('lc-tag')).toBeVisible();
   });
@@ -250,10 +268,11 @@ test.describe('the reveal', () => {
     await page.waitForTimeout(1500);
     await expect(page.getByTestId('dig')).toBeVisible();
     await expect(page).not.toHaveURL(/\/lot\//);
-    await page.waitForURL(/\/lot\/5451729$/, { timeout: 9000 });
+    await page.getByTestId('dig-auto').click();
+    await page.waitForURL(/\/lot\/5451729$/, { timeout: 12000 });
   });
 
-  test('a fresh Enter after 600 ms does skip the dig', async ({ page }) => {
+  test('a fresh Escape after 600 ms skips the dig; Enter does not (session 060)', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByTestId('lc-fact')).toBeVisible();
     await page.getByTestId('lc-address').fill('2A Percy St');
@@ -261,6 +280,9 @@ test.describe('the reveal', () => {
     await expect(page.getByTestId('dig')).toBeVisible();
     await page.waitForTimeout(800);
     await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    await expect(page).not.toHaveURL(/\/lot\//);
+    await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/\/lot\/5451729$/);
   });
 

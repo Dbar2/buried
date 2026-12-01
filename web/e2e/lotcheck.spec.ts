@@ -14,7 +14,7 @@ mkdirSync(OUT, { recursive: true });
 
 const PERCY_LOT = '5451729';
 
-// The functional tests run under reduced motion: no dig, no crossfade, everything at its end state. The night dig has its own spec (night.spec.ts).
+// The functional tests run under reduced motion: no swing, no crossfade, everything at its end state; the dig opens and is skipped. The night dig has its own spec (night.spec.ts).
 test.use({ reducedMotion: 'reduce' });
 
 /** Records every WebGL request and the moment the tag first shows, before the page's own script runs. */
@@ -104,6 +104,8 @@ test('landing to example to result: the tag, the sentence and the lettering are 
   await lot.focus();
   await expect(page.getByTestId('lc-lot-tag')).toHaveText('Coal & Wood Yard, 1911 and 1931-35');
   await lot.press('Enter');
+  // The dig opens under reduced motion too (session 060); "Skip" goes to the Result.
+  await page.getByTestId('dig-skip').click();
   await expect(page).toHaveURL(/\/lot\/5451729$/);
   await expect(page.getByTestId('lc-tag')).toHaveText('Past industrial use recorded');
   await expect(page.getByTestId('lc-sentence')).toHaveCount(1);
@@ -119,6 +121,7 @@ test('a typed address opens its lot, and one that is not covered says so and not
   await expect(page.getByTestId('lc-fact')).toBeVisible();
   await page.getByTestId('lc-address').fill('2A Percy St');
   await page.getByTestId('lc-address').press('Enter');
+  await page.getByTestId('dig-skip').click();
   await expect(page).toHaveURL(new RegExp(`/lot/${PERCY_LOT}$`));
 
   await page.goto('/');

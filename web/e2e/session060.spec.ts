@@ -124,5 +124,88 @@ for (const size of SIZES) {
       await finite(page);
       await page.screenshot({ path: `${OUT}/outlines-next-${size.name}.png` });
     });
+
+    test('the dig follows the wheel and the keys, catches at each plan, and waits there', async ({ page }) => {
+      await startDig(page);
+      const dig = page.getByTestId('dig');
+      // The Enter that started it does not move it.
+      await page.waitForTimeout(300);
+      expect(Number(await dig.getAttribute('data-depth'))).toBeLessThan(0);
+      await expect(page.getByTestId('dig-instruction')).toHaveText('Scroll down to lower the lantern.');
+      await page.screenshot({ path: `${OUT}/dig-start-${size.name}.png` });
+      await page.waitForTimeout(400);
+      const before = await page.evaluate(() => (document.querySelector('.page-scroll') as HTMLElement).scrollTop);
+      await page.mouse.move(size.width / 2, size.height / 2);
+      await page.mouse.wheel(0, 200);
+      await expect(dig).toHaveAttribute('data-active-mark', '0');
+      await expect(dig).toHaveAttribute('data-touched', 'true');
+      // While it moves it swings; at rest it settles.
+      const swings = page.evaluate(async () => {
+        const el = document.querySelector('[data-testid="dig"]') as HTMLElement;
+        let most = 0;
+        const end = performance.now() + 700;
+        while (performance.now() < end) {
+          most = Math.max(most, Math.abs(Number(el.dataset.swing)));
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+        return most;
+      });
+      await page.mouse.wheel(0, 400);
+      expect(await swings).toBeGreaterThan(0.3);
+      await expect(dig).toHaveAttribute('data-active-mark', '1');
+      await expect(page.getByTestId('dig-slip').nth(1)).toHaveAttribute('data-shown', 'true');
+      await expect(page.getByTestId('dig-slip').nth(2)).toHaveAttribute('data-shown', 'false');
+      // The slip stays: nothing advances by itself.
+      await page.waitForTimeout(1500);
+      await expect(dig).toHaveAttribute('data-active-mark', '1');
+      await expect(page).toHaveURL(/\/$/);
+      expect(await page.evaluate(() => (document.querySelector('.page-scroll') as HTMLElement).scrollTop)).toBe(before);
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/dig-wheel-${size.name}.png` });
+      // Up goes up.
+      await page.mouse.wheel(0, -400);
+      await expect(dig).toHaveAttribute('data-active-mark', '0');
+      // The rail: a click lowers it to that mark.
+      await page.getByTestId('dig-goto').nth(2).click();
+      await expect(dig).toHaveAttribute('data-active-mark', '2');
+      // Page Down past the last plan: the spade, then the Result.
+      await page.keyboard.press('PageDown');
+      await expect(page).toHaveURL(/\/lot\/5451729$/);
+    });
+
+    test('a touch drag lowers the lantern and the page does not move', async ({ page }) => {
+      test.skip(size.name !== 'phone', 'touch on the phone');
+      await startDig(page);
+      const dig = page.getByTestId('dig');
+      await page.waitForTimeout(700);
+      const prevented = await page.evaluate(async () => {
+        const el = document.querySelector('[data-testid="dig"]') as HTMLElement;
+        const at = (y: number) => new Touch({ identifier: 1, target: el, clientX: 200, clientY: y });
+        el.dispatchEvent(new TouchEvent('touchstart', { touches: [at(600)], changedTouches: [at(600)], bubbles: true, cancelable: true }));
+        let blocked = true;
+        for (let y = 600; y >= 600 - 0.33 * window.innerHeight * 1.5; y -= 20) {
+          const move = new TouchEvent('touchmove', { touches: [at(y)], changedTouches: [at(y)], bubbles: true, cancelable: true });
+          el.dispatchEvent(move);
+          blocked = blocked && move.defaultPrevented;
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+        el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [at(300)], bubbles: true, cancelable: true }));
+        return blocked;
+      });
+      expect(prevented, 'every touchmove is taken by the dig (no pull to refresh)').toBe(true);
+      await expect(dig).toHaveAttribute('data-active-mark', '1');
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/dig-touch-${size.name}.png` });
+    });
+
+    test('left alone at the top, the watchman says what to do', async ({ page }) => {
+      test.skip(size.name !== 'desktop', 'once is enough');
+      await startDig(page);
+      await expect(page.getByTestId('dig-watchman')).toHaveText("Go on. Scroll down. I'll hold the rope.", { timeout: 9000 });
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/dig-idle-${size.name}.png` });
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByTestId('dig-watchman')).toHaveCount(0);
+    });
   });
 }

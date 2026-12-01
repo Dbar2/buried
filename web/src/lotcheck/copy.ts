@@ -91,6 +91,10 @@ export const WATCHMAN = {
   lensUsed: "That's today, showing through.",
   notDug: "My spade hasn't reached this far. One block so far, and I'm only one ghost.",
   notFound: 'Nothing down this hole. Back to the street?',
+  /** Session 060: in the dig, after 6 s untouched at the top (16.5), and on the map (17.10). */
+  digIdle: "Go on. Scroll down. I'll hold the rope.",
+  map: 'Drag to wander. The lit lots have something under them.',
+  mapFog: "Fog means I haven't dug there. Yet.",
 } as const;
 
 /**
@@ -151,7 +155,14 @@ export const DIG = {
   nothing: 'nothing lettered here',
   nextDoor: 'next door: ',
   overlayLabel: 'Digging down through the old plans',
+  /** The dig the visitor drives (session 060, requirement 16). */
+  instruction: 'Scroll down to lower the lantern.',
+  auto: 'Lower it for me',
+  next: 'Next plan',
+  railLabel: 'Depth: choose a layer',
 } as const;
+
+export const digGoTo = (label: string): string => `Lower the lantern to ${label}`;
 
 /** The inscription at the top of the record sheet (requirement 10). */
 export const INSCRIPTION = {

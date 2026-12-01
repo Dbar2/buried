@@ -494,7 +494,9 @@
   color: var(--parchment);
   inset: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   position: fixed;
+  touch-action: none;
   z-index: 100;
 }
 
@@ -548,15 +550,16 @@
   width: 0;
 }
 
-/* The rope and lantern sway a little, hanging from the top of the window. Transform only. */
+/* The rope and lantern swing with the visitor's movement, hanging from the top of the window (session 060: a damped
+   pendulum in DigOverlay, set as a transform; it was a looping CSS sway). */
 .dg-sway {
-  animation: dg-sway 5.2s ease-in-out infinite alternate;
   height: 100%;
   left: 0;
   position: absolute;
   top: 0;
   transform-origin: 0 0;
   width: 0;
+  will-change: transform;
 }
 
 /*
@@ -774,7 +777,6 @@
 .dg-skip {
   background: none;
   border: 0;
-  bottom: 24px;
   color: var(--parchment);
   cursor: pointer;
   font-family: var(--font-heading);
@@ -782,10 +784,104 @@
   min-height: 44px;
   min-width: 64px;
   padding: 0 var(--space-2);
-  position: absolute;
-  right: 24px;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+/* "Lower it for me" (or "Next plan" under reduced motion) and "Skip", at the lower right. */
+.dg-actions {
+  bottom: 24px;
+  display: flex;
+  gap: 12px;
+  position: absolute;
+  right: 24px;
+}
+
+.dg-auto,
+.dg-next {
+  border: 1px solid var(--parchment-dim);
+  text-decoration: none;
+}
+
+/* The depth rail: each mark is a button that lowers the lantern there. */
+.dg-ruler {
+  pointer-events: none;
+}
+
+.dg-mark-button {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  pointer-events: auto;
+}
+
+.dg-mark-button:focus-visible {
+  outline: 2px solid var(--lantern);
+  outline-offset: 2px;
+}
+
+/* The lantern's place on the rail: a small lit mark that moves with it. */
+.dg-rail-lantern {
+  background: var(--lantern);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-sizing: border-box;
+  height: 15px;
+  left: 26px;
+  pointer-events: none;
+  position: absolute;
+  top: calc(30% + 46% * var(--d, 0) / var(--n));
+  transform: translateY(-50%);
+  width: 15px;
+}
+
+/* "Scroll down to lower the lantern." under the lantern at the start; it fades after the first movement. */
+.dg-hint {
+  left: calc(var(--rope-x) - 160px);
+  pointer-events: none;
+  position: absolute;
+  text-align: center;
+  top: 58%;
+  width: 320px;
+}
+
+.dg-instruction {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-style: italic;
+  margin: 0;
+  transition: opacity 400ms;
+}
+
+.dg[data-touched='true'] .dg-instruction {
+  opacity: 0;
+}
+
+.dg-watchman {
+  align-items: center;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  display: flex;
+  font-family: var(--font-heading);
+  font-style: italic;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 6px 12px 6px 6px;
+  text-align: left;
+}
+
+.dg-watchman img {
+  flex: none;
+  height: 64px;
+  width: auto;
 }
 
 .dg-curtain {
@@ -821,10 +917,19 @@
     font-size: 1.75rem;
   }
 
-  .dg-skip {
+  .dg-actions {
     bottom: auto;
     right: 12px;
     top: 10px;
+  }
+
+  .dg-actions .dg-skip {
+    font-size: 1rem;
+  }
+
+  .dg-hint {
+    left: calc(var(--rope-x) - 130px);
+    width: 260px;
   }
 }
 

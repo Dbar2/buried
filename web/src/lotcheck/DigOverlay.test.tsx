@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { findBannedWords } from '../evidence';
-import { DigOverlay, holdFrom, skipKeyCounts } from './DigOverlay';
+import { DigOverlay, holdFrom, moveKeyFor, skipKeyCounts } from './DigOverlay';
 
 const art = { lantern: '/l.webp', strata: '/s.webp', skyline: '/k.webp' };
 
@@ -40,19 +40,31 @@ describe('holdFrom (the test hook does nothing for a real visitor)', () => {
   });
 });
 
-describe('skipKeyCounts (the Enter that chose the address must not skip the dig)', () => {
+describe('skipKeyCounts (the key that chose the address must not skip the dig)', () => {
   const press = (key: string, repeat = false) => ({ key, repeat });
   it('ignores any key in the first 600 ms', () => {
-    expect(skipKeyCounts(press('Enter'), 1000, 1000)).toBe(false);
-    expect(skipKeyCounts(press('Enter'), 1000, 1599)).toBe(false);
     expect(skipKeyCounts(press('Escape'), 1000, 1200)).toBe(false);
+    expect(skipKeyCounts(press('Escape'), 1000, 1599)).toBe(false);
   });
-  it('counts a fresh Enter or Escape from 600 ms on', () => {
-    expect(skipKeyCounts(press('Enter'), 1000, 1600)).toBe(true);
+  it('counts a fresh Escape from 600 ms on', () => {
+    expect(skipKeyCounts(press('Escape'), 1000, 1600)).toBe(true);
     expect(skipKeyCounts(press('Escape'), 1000, 3000)).toBe(true);
   });
-  it('never counts a held key (repeat) or another key', () => {
-    expect(skipKeyCounts(press('Enter', true), 1000, 3000)).toBe(false);
+  it('never counts Enter (session 060, requirement 9.3), a held key (repeat) or another key', () => {
+    expect(skipKeyCounts(press('Enter'), 1000, 3000)).toBe(false);
+    expect(skipKeyCounts(press('Escape', true), 1000, 3000)).toBe(false);
     expect(skipKeyCounts(press('a'), 1000, 3000)).toBe(false);
+  });
+});
+
+describe('moveKeyFor (the keys that drive the lantern)', () => {
+  it('maps the arrows, Page Up and Down and Space, and nothing else', () => {
+    expect(moveKeyFor('ArrowDown')).toBe('down');
+    expect(moveKeyFor('ArrowUp')).toBe('up');
+    expect(moveKeyFor('PageDown')).toBe('next');
+    expect(moveKeyFor(' ')).toBe('next');
+    expect(moveKeyFor('PageUp')).toBe('previous');
+    expect(moveKeyFor('Enter')).toBeNull();
+    expect(moveKeyFor('a')).toBeNull();
   });
 });

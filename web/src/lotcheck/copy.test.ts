@@ -32,7 +32,8 @@ describe('lot check copy', () => {
   // P17: the watchman says what to do next. No banned word, at most 90 characters, no finding.
   it('P17: every watchman line is short, has no banned word and states no finding', () => {
     const lines = Object.values(WATCHMAN);
-    expect(lines.length).toBe(7);
+    // Seven from session 057, three from session 060 (the dig at rest, the map, the map's fog).
+    expect(lines.length).toBe(10);
     for (const line of lines) {
       expect(line.length, line).toBeLessThanOrEqual(90);
       expect(findBannedWords(line), line).toEqual([]);

@@ -447,6 +447,7 @@ test.describe('an address that matches nothing', () => {
     await expect(field).not.toHaveAttribute('aria-describedby', /./);
     await expect(field).toBeFocused();
     await field.press('Enter');
+    await page.getByTestId('dig-skip').click();
     await expect(page).toHaveURL(new RegExp(`/lot/${PERCY_LOT}$`));
   });
 

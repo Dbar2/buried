@@ -91,9 +91,8 @@ export function LandingPage() {
       setMessage(copy.NOT_RECONSTRUCTED);
       return;
     }
-    // Under reduced motion there is no dig: the Result opens at once.
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) window.location.assign(lotLink(id));
-    else setDig(id);
+    // The dig opens under reduced motion too (session 060): it then moves one plan per step, with no swing or easing.
+    setDig(id);
   };
 
   // The dig is built from the same function the Result uses, with the records the Landing already holds.
