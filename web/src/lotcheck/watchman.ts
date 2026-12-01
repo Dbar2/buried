@@ -59,7 +59,7 @@ export const scrollFolds = (base: number, now: number): boolean => Math.abs(now 
  * folded at least once, so its first arrival (which waits for the ghost to drift up) differs from a later unfolding.
  */
 export type SlipState = { open: boolean; suppressed: boolean; again: boolean };
-export type SlipEvent = 'line' | 'timeout' | 'use' | 'tap';
+export type SlipEvent = 'line' | 'timeout' | 'use' | 'tap' | 'scroll';
 export const SLIP_START: SlipState = { open: true, suppressed: false, again: false };
 
 /** A new line unfolds the slip (unless the visitor is busy with the picture on a phone), the timer folds it, using the picture folds it at once, and a tap on the ghost unfolds the last line again. Pure. */
@@ -73,6 +73,10 @@ export function slipReduce(s: SlipState, e: SlipEvent): SlipState {
       return { open: false, suppressed: true, again: s.again || s.open };
     case 'tap':
       return { open: true, suppressed: false, again: true };
+    case 'scroll':
+      // A scroll on the Result folds the slip (session 061) but, unlike using the picture on a phone, does not hold
+      // back the next line: a new line (the lens's) unfolds it again.
+      return s.open ? { ...s, open: false, again: true } : s;
   }
 }
 

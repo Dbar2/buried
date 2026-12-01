@@ -462,7 +462,8 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
 18.8 (Session 061.) ON the map, pointing at a lit lot SHALL play `paper`, at most once per 600 ms. `ghost` is once per
      page, and an in-place navigation is a new page.
 14.9 (Session 061, extends 14.8.) ON the Result the slip SHALL fold as soon as the visitor scrolls more than 200 px
-     from where it opened, so it never sits over the legend or the picture. The ghost stays; a tap unfolds it.
+     from where it opened, so it never sits over the legend or the picture. The ghost stays; a tap unfolds it, and so
+     does a new line (the lens's, 14.3), which a scroll does not hold back.
 17.17 (Session 061, extends 17.4.) A lit lot's hit area SHALL be at least 44 px across at the opening zoom (an
       invisible round target grows round a small one, at any zoom), and its chip SHALL name the addresses and the
       plan's lettering and say "Click to dig here".

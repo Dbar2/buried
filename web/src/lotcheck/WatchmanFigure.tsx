@@ -132,7 +132,7 @@ export function Watchman({ line, action, noLift = false, foldOnScroll = false }:
       const t = event.target === document || event.target === window ? document : event.target;
       if (!t) return;
       if (!base.has(t)) base.set(t, posOf(t === document ? null : t));
-      if (scrollFolds(base.get(t) ?? 0, posOf(t === document ? null : t))) dispatch('use');
+      if (scrollFolds(base.get(t) ?? 0, posOf(t === document ? null : t))) dispatch('scroll');
     };
     document.addEventListener('scroll', onScroll, true);
     return () => document.removeEventListener('scroll', onScroll, true);

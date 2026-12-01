@@ -539,6 +539,31 @@ export function MapPage() {
   const contentStyle: CSSProperties = { width: frame?.width ?? 0, height: frame?.height ?? 0, transform };
   const toScreenPt = (p: Pt): Pt => (view ? [p[0] * view.scale + view.tx, p[1] * view.scale + view.ty] : [0, 0]);
   const fogLabels = covered && frame ? fogLabelPoints(frame, covered.box) : [];
+  // When none of the fixed labels is in the view (a phone at the opening view), one goes on a spot of the view that is
+  // fog: tried at points inset from the view's edges, each checked against the plans' map areas.
+  const onScreen = ([x, y]: Pt): boolean => {
+    const [sx, sy] = view ? [x * view.scale + view.tx, y * view.scale + view.ty] : [-1, -1];
+    return sx >= 0 && sy >= 0 && sx <= size.width && sy <= size.height;
+  };
+  const extraFog: Pt | null = (() => {
+    if (!view || !covered || fogLabels.some(onScreen)) return null;
+    const ix = Math.min(80, size.width / 2);
+    const iy = Math.min(40, size.height / 2);
+    const tries: Pt[] = [
+      [size.width / 2, iy],
+      [size.width / 2, size.height - iy],
+      [size.width - ix, size.height / 2],
+      [ix, size.height / 2],
+      [size.width - ix, iy],
+      [ix, size.height - iy],
+    ];
+    for (const s of tries) {
+      const m = toMap(view, s);
+      if (!covered.rings.some((poly) => pointInRings(m, poly))) return m;
+    }
+    return null;
+  })();
+  const fogShown = extraFog ? [...fogLabels, extraFog] : fogLabels;
   const lensR = lensRadius(size.width);
   const shownLot = hover ? lots.find((l) => l.id === hover) : undefined;
   const count = lots.length > 0 ? mapCount(countOf(classes, 'recorded'), lots.length) : null;
@@ -699,7 +724,7 @@ export function MapPage() {
             </div>
           ) : null}
           {view
-            ? fogLabels.map(([x, y], i) => {
+            ? fogShown.map(([x, y], i) => {
                 const [sx, sy] = toScreenPt([x, y]);
                 if (sx < 0 || sy < 0 || sx > size.width || sy > size.height) return null;
                 return (

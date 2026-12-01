@@ -17,6 +17,14 @@ describe('the slip folds on a scroll on the Result (session 061)', () => {
       }),
     );
   });
+
+  it('a scroll folds an open slip without holding back the next line', () => {
+    const folded = slipReduce(SLIP_START, 'scroll');
+    expect(folded.open).toBe(false);
+    expect(folded.suppressed).toBe(false);
+    expect(slipReduce(folded, 'line').open).toBe(true);
+    expect(slipReduce(folded, 'scroll')).toBe(folded);
+  });
 });
 
 const TAGS = Object.keys(TAG_TEXT) as LotTag[];
