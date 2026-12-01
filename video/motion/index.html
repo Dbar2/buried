@@ -148,7 +148,7 @@ function sceneG() {
   head('g10', 'It flagged a label that would have claimed too much.');
   // g1: three directions
   const dirs = [['Spec 06', 'A raised 3D block'], ['Spec 07', 'A street you could walk'], ['Spec 08', 'The lot check']].map(([n, tx], i) => el(`<div class="dir" style="top:${420 + i * 132}px"><span class="n">${n}</span><span>${tx}</span><div class="strike"></div></div>`));
-  const sess = el(`<div class="abs" style="left:1040px;top:430px;width:700px"><div class="serif" style="font-size:150px;line-height:1">58</div><div class="kicker" style="margin-top:18px;color:#d9ceb4">logged Kiro sessions</div><div style="margin-top:26px;font:400 30px/1.4 'SS';color:#d9ceb4">Every brief and every builder’s notes are in the repository.</div></div>`);
+  const sess = el(`<div class="abs" style="left:1040px;top:430px;width:700px"><div class="serif" style="font-size:150px;line-height:1">64</div><div class="kicker" style="margin-top:18px;color:#d9ceb4">logged Kiro sessions</div><div style="margin-top:26px;font:400 30px/1.4 'SS';color:#d9ceb4">Every brief and every builder’s notes are in the repository.</div></div>`);
   // rail
   const rail = el(`<div class="rail"><div class="line"></div></div>`);
   const names = ['Steering', 'Spec', 'Properties', 'Hooks', 'Agents', 'MCP'];
@@ -194,7 +194,7 @@ function sceneG() {
     <div class="mono" style="margin-top:44px;font-size:28px;line-height:1.5;color:#d9ceb4">builder, session 051:<br>“would claim a little more than the review attests”</div>
     <div class="serif" style="margin-top:44px;font-size:44px">It appears on <span style="color:var(--lantern)">0 of 168</span> lots.</div>`;
   // end counters
-  const counts = [['8', 'specs'], ['7', 'hooks'], ['6', 'agents'], ['1', 'MCP server'], ['58', 'sessions'], ['1,286', 'tests']].map(([v, l], i) => el(`<div class="count" style="left:${120 + i * 280}px"><div class="v">${v}</div><div class="l">${l}</div></div>`));
+  const counts = [['8', 'specs'], ['7', 'hooks'], ['6', 'agents'], ['1', 'MCP server'], ['64', 'sessions'], ['1,331', 'tests']].map(([v, l], i) => el(`<div class="count" style="left:${120 + i * 280}px"><div class="v">${v}</div><div class="l">${l}</div></div>`));
   const vig = el(`<div class="vignette"></div>`);
   const order = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 'g10'];
   const span = (k) => { const i = order.indexOf(k); return [T[k], i + 1 < order.length ? T[order[i + 1]] : T.end]; };
@@ -223,7 +223,7 @@ function sceneG() {
     const link = R(t, T.g5b + 1.2, T.g5b + 2.4);
     S(g5.querySelector('#g5line'), { height: (100 * link) + 'px' }); S(g5.querySelector('#g5crop'), { opacity: String(R(t, T.g5b + 1.9, T.g5b + 2.7)) }); S(g5.querySelector('#g5cap'), { opacity: String(R(t, T.g5b + 2.3, T.g5b + 3.0)) });
     show(tests, t, T.g5 + 0.9, T.g6 - 0.05);
-    document.getElementById('tcount').textContent = Math.round(1286 * R(t, T.g5 + 1.0, T.g5 + 3.4)).toLocaleString('en-US');
+    document.getElementById('tcount').textContent = Math.round(1331 * R(t, T.g5 + 1.0, T.g5 + 3.4)).toLocaleString('en-US');
     // g6
     const w6 = show(hooks, t, T.g6 + 0.4, T.g7 - 0.05, 30);
     hooks.querySelectorAll('.tool').forEach((n) => { const i = +n.dataset.i; S(n, { opacity: String(R(t, T.g6 + 0.5 + i * 0.12, T.g6 + 0.9 + i * 0.12)), borderColor: (D.hooks || [])[i] === 'held-out.json' && t > T.g6b ? 'var(--lantern)' : 'rgba(232,220,193,.45)', color: (D.hooks || [])[i] === 'held-out.json' && t > T.g6b ? 'var(--lantern)' : 'var(--parchment)' }); });

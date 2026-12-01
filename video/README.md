@@ -10,12 +10,12 @@ These scripts are production tooling for the video. They are not part of the pro
 |---|---|---|
 | 0:00 | A, motion | The question: what was on this land first? Ends on the 1911 plan. |
 | 0:13 | B, live site | The landing with the watchman, typing "2a p", the suggestion list. |
-| 0:24 | C, live site | The dig: the lantern goes down through 1931-35 and 1911. |
+| 0:24 | C, live site | The dig, lowered by scrolling: the lantern goes down through 1931-35 and 1911. |
 | 0:32 | D, live site | The record: "Here stood / Coal & Wood Yard" and the stamp. |
 | 0:45 | E, live site | Then and now: the row of years, the lantern lens showing today through the plan, the postcard. |
 | 1:07 | F, live site | The proof and draft status, "Not dug yet", the one-page record. |
-| 1:21 | G, motion | Built with Kiro: steering, spec 08, the stamp property, 1,286 tests, hooks, agents, the MCP server, and two things Kiro caught. |
-| 2:12 | H, live site and end card | One block today, every old city has such plans. The address. |
+| 1:21 | G, motion | Built with Kiro: steering, spec 08, the stamp property, 1,331 tests, hooks, agents, the MCP server, and two things Kiro caught. |
+| 2:12 | H, live site and end card | The map, with fog where nothing is dug yet. Every old city has such plans. The address. |
 
 The excerpts in scene G are read from the repository when the scene is rendered: `.kiro/steering/product.md`, `.kiro/specs/08-lot-check/`, `.kiro/hooks/` and `.kiro/settings/mcp.json`.
 

@@ -98,6 +98,7 @@ CALLOUTS = [
  (tF + 0.6, tF + 6.4, 'HONEST BY DESIGN', 'a draft until a person reviews it'),
  (tF + 7.0, tF + 10.2, 'NO GUESSING', 'outside the plans, it says so'),
  (tF + 10.7, tF + 13.8, 'ONE-PAGE RECORD', 'print it or share it'),
+ (tH + 0.8, tH + 6.4, 'THE MAP', 'fog where we have not dug yet'),
 ]
 
 # ---- camera: (t, cx, cy, zoom), eased between keys ----------------------------------------------
@@ -106,7 +107,7 @@ CAM = [(tB, *FULL), (tB + 4.6, *FULL), (tB + 5.8, 560, 770, 1.36), (tC - 0.2, 56
        (tD + 3.8, 740, 560, 1.25), (tD + 12.2, 740, 560, 1.25), (tE, *FULL), (tE + 0.9, *FULL),
        (tE + 2.0, 740, 612, 1.30), (tE + 15.0, 740, 612, 1.30), (tE + 15.8, *FULL), (E['E4'], *FULL),
        (tF, 680, 700, 1.32), (tF + 6.4, 680, 700, 1.32), (tF + 6.7, 660, 430, 1.25), (tF + 10.2, 660, 430, 1.25), (tF + 10.5, 960, 480, 1.0), (E['F3'], 960, 520, 1.12),
-       (tH, *FULL), (E['H0'], 1250, 640, 1.14)]
+       (tH, *FULL), (E['H0'], 960, 640, 1.10)]
 def ease(x): return 4 * x * x * x if x < 0.5 else 1 - pow(-2 * x + 2, 3) / 2
 def cam_at(tt):
     if tt <= CAM[0][0]: return CAM[0][1:]

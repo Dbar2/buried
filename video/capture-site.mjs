@@ -95,6 +95,9 @@ if (act === 'act1') {
   mark('dig-start');
   await option.click();
   await page.getByTestId('dig').waitFor({ timeout: 8000 });
+  await wait(1400);
+  await moveTo(900, 520, 500);
+  for (let i = 0; i < 60; i++) { await page.mouse.wheel(0, 60); await wait(i % 12 === 11 ? 900 : 130); if (await page.getByTestId('lc-ins-lead').count()) break; }
   await page.getByTestId('lc-ins-lead').waitFor({ timeout: 20000 });
   mark('reveal');
   await moveTo(1150, 300, 600);
@@ -142,14 +145,16 @@ if (act === 'act1') {
   await smoothScrollTo(520, 2600); await wait(1600);
   mark('end');
 } else if (act === 'act3') {
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-  await page.locator('h1').first().waitFor(); await page.mouse.move(mouse.x, mouse.y);
-  await start();
-  await page.reload({ waitUntil: 'domcontentloaded' }); mark('landing');
-  await wait(3000);
-  const lots = page.getByTestId('lc-lot'); const count = await lots.count();
-  for (let i = 0; i < Math.min(count, 5); i++) { await moveToLoc(lots.nth(i), 650); await wait(550); }
-  await wait(800); mark('end');
+  await page.goto(BASE + '/map', { waitUntil: 'networkidle' });
+  await wait(6000); await page.mouse.move(mouse.x, mouse.y);
+  await start(); mark('landing');
+  await wait(1200);
+  await moveTo(700, 560, 900); await wait(500);
+  for (let i = 0; i < 2; i++) { await page.mouse.wheel(0, -100); await wait(400); }
+  await wait(700);
+  await page.mouse.down(); await moveTo(560, 470, 1400); await page.mouse.up(); await wait(600);
+  await moveTo(760, 560, 900); await moveTo(880, 620, 1200); await wait(900);
+  mark('end');
 }
 recording = false;
 await cdp.send('Page.stopScreencast').catch(() => {});
