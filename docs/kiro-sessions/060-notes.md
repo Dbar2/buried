@@ -156,3 +156,53 @@ Still open:
 Test counts: `npm --prefix web test` 148 files, 1,324 passed, 1 todo (the lot check and shell files were rerun after
 the last fix: 221 passed). Typecheck and build are clean. `npx playwright test -c playwright.lotcheck.config.ts`:
 113 tests, 109 passed, 4 skipped by design. The whole run was repeated after the last fix.
+
+## Session 062
+
+Builder session, from `062-dig-stuck-and-map-polish.md`. Spec 08 has a new section, "Changes after the live walk
+(session 062)": 16.10 to 16.12 and 17.18 to 17.22. The browser tests are in `web/e2e/session062.spec.ts`, which
+`playwright.lotcheck.config.ts` now runs.
+
+1. **The dig that never opened the Result.** Cause: session 060's soft catch. Whenever no input had come for 160 ms
+   (`SETTLE_MS`), a target within 0.3 marks of a mark snapped onto it. A notch was 120 / 400 = 0.3 marks, and in
+   floating point 2 + 0.3 - 2 is 0.29999…, which is under 0.3. So with notches 200 ms apart, every notch past the last
+   plan was pulled back to the plan before the next one came, and the lantern sat between 2.175 and 2.176 for ever.
+   The fix removes the timed snap. `digDepth.ts` now counts the wheel and the touch drag as travel in wheel pixels and
+   maps travel to depth piecewise, with no timer: 240 px to the ground, a 120 px hold at Today, then per plan 720 px
+   of movement and a 240 px hold (the detent), then 240 px to the bottom. Two plans take 2,520 px, 21 notches of 120;
+   six notches leave the lantern halfway to the first plan. On touch one plan (960 px of travel) is 60 per cent of the
+   window's height. Keys move 320 px a press; Page Down, Space, the rail and reduced motion still step mark to mark.
+   At the last plan "See what stood here" shows under the slip, and after 4 s at rest with no input the dig goes on to
+   the bottom by itself. While the button shows, the caption under the lantern hides, because at 1440 by 900 it lay
+   over the button and took its clicks. On a phone the button takes the place of "Lower it for me", beside "Skip",
+   and a slip with a thumbnail puts the picture above its words (the words were clipped at 390 px wide before this).
+   Property test: any non-negative wheel deltas that add up to the full travel end at the bottom. The session 060
+   wheel and touch tests were moved to the new pace (300 px to Today, 800 more to the first plan, a drag of 0.75 of
+   the window).
+2. **Small things.**
+   1. The Landing's "Open the map" chip is removed. It sat under the lantern and showed as a blank pale box. "Explore
+      the map" is the way in, and the paper's margin still opens `/map`.
+   2. The map's lens over Today draws the first plan on parchment, without today's photograph under it, and says
+      "off this sheet" when its centre is off the plates. The parchment ground needed a more specific selector than
+      `.map-ground`, which comes later in `map.css`; the test checks the computed fill.
+   3. Until the first plate has loaded, the frame shows the fog and the watchman's slip "Unrolling the map…". "Map
+      ready" is announced once it has loaded. The test delays the tiles by 2.5 s.
+   4. The plan is multiplied onto parchment. The parchment now sits inside the plate's clipped group, because a clip
+      path isolates the group and the scan had only transparency to blend with. Under each sheet there is a blurred
+      shadow, and round it a soft `--parchment-dim` edge.
+   5. The opening view leaves a 6 per cent margin round the plans' outline (it filled 80 per cent before). The view
+      never rotates, so the outline's extent on screen is the bounding box of the map areas' own points, which is what
+      it already used; the gain is the margin. The count card keeps its place at the lower right and is clear of the
+      sheet at both sizes (tested).
+
+Items 2.2 to 2.4 went into one commit because they share `MapPage.tsx` and `map.css`.
+
+Still open:
+- The 4 s end and the button are the one part of the dig that advances by itself (16.11). Nothing else does.
+- On a phone "See what stood here" is in the actions row, not directly under the slip, because the slip with its
+  thumbnail reaches the bottom of the window there.
+- The shadow under the sheet is mostly under the fog's soft edge, so it shows only faintly.
+
+Test counts: `npm --prefix web test` 148 files, 1,328 passed, 1 todo (rerun whole after the two inventory tests were
+updated for the new watchman line and the button's focus ring). Typecheck and build are clean.
+`npx playwright test -c playwright.lotcheck.config.ts`: 124 tests, 119 passed, 5 skipped by design.
