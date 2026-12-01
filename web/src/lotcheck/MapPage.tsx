@@ -16,7 +16,7 @@ import { industrialLots } from './landing';
 import { lensRadius } from './lens';
 import { countOf, fogLabelPoints, lotClasses, MAP_LOTS_URL, mapCount, parseMapLots } from './mapLots';
 import type { LotClass } from './mapLots';
-import { boxInView, boxOfPoints, boxOnScreen, clampView, fitView, frameHeight, frameOf, HOLD_MS, HOLD_SLOP_PX, isDoubleTap, limitsFor, openingView, panBy, tileMatrix, toMap, worldToContent, zoomAbout } from './mapView';
+import { boxInView, boxOfPoints, boxOnScreen, clampView, fitView, frameHeight, frameOf, hitRadius, HOLD_MS, HOLD_SLOP_PX, isDoubleTap, limitsFor, openingView, panBy, tileMatrix, toMap, worldToContent, zoomAbout } from './mapView';
 import type { Box, Frame, Limits, View } from './mapView';
 import { ART, Fog } from './night';
 import type { Photo } from './photos';
@@ -670,6 +670,7 @@ export function MapPage() {
                       onFocus={() => l.cls === 'recorded' && setHover(l.id)}
                       onBlur={() => setHover(null)}
                     >
+                      {l.cls === 'recorded' && view && hitRadius(l.box, view.scale) > 0 ? <circle cx={l.centre[0]} cy={l.centre[1]} r={hitRadius(l.box, view.scale)} className="map-lot-hit" data-testid="map-lot-hit" /> : null}
                       {l.cls === 'recorded' ? <path d={l.d} className="map-lot-casing" /> : null}
                       <path d={l.d} className="map-lot-line" />
                     </a>
@@ -719,6 +720,7 @@ export function MapPage() {
             <p className="lc-lot-tag map-chip" style={{ left: toScreenPt([shownLot.centre[0], shownLot.box.minY])[0], top: toScreenPt([shownLot.centre[0], shownLot.box.minY])[1] }} data-testid="map-chip" role="presentation">
               <span className="map-chip-addr">{shownLot.addresses.join(', ')}</span>
               <span className="map-chip-use">{shownLot.label}</span>
+              <span className="map-chip-dig" data-testid="map-chip-dig">{MAP_COPY.clickToDig}</span>
             </p>
           ) : null}
           <div className="map-zoom">

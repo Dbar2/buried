@@ -250,5 +250,22 @@ for (const size of SIZES) {
       await finite(page);
       await page.screenshot({ path: `${OUT}/map-fog-${size.name}.png` });
     });
+
+    test('every lit lot is at least 44 px to hit at the opening zoom, and its chip says "Click to dig here"', async ({ page }) => {
+      await openMap(page);
+      const lots = page.getByTestId('map-lot-recorded');
+      await expect(lots).toHaveCount(11);
+      for (let i = 0; i < 11; i++) {
+        const b = (await lots.nth(i).boundingBox()) as Rect;
+        expect(Math.min(b.width, b.height), `lit lot ${i}`).toBeGreaterThanOrEqual(43.5);
+      }
+      await page.locator(`[data-lot="${PERCY}"]`).focus();
+      const chip = page.getByTestId('map-chip');
+      await expect(chip).toContainText('2A Percy St');
+      await expect(chip).toContainText('Coal & Wood Yard');
+      await expect(page.getByTestId('map-chip-dig')).toHaveText('Click to dig here');
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/map-chip-${size.name}.png` });
+    });
   });
 }

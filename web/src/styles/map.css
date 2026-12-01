@@ -290,6 +290,19 @@
   font-style: italic;
 }
 
+.map-chip-dig {
+  border-top: 1px solid var(--rule);
+  margin-top: 4px;
+  padding-top: 2px;
+}
+
+/* An invisible round target round a small lit lot, so it is at least 44 px across (session 061). */
+.map-lot-hit {
+  fill: transparent;
+  pointer-events: all;
+  stroke: none;
+}
+
 .map-zoom {
   display: flex;
   flex-direction: column;
