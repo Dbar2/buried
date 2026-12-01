@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { MARK_PATHS } from './BuriedMark';
 import { Header } from './Header';
 
 describe('Header', () => {
@@ -48,12 +49,14 @@ describe('Header', () => {
     expect(html).not.toContain('style=');
   });
 
-  it('draws the favicon in the parchment and soot tokens, with four strata lines', () => {
+  it('draws the favicon in the parchment, soot and lantern tokens, with the new mark’s three strata (session 060)', () => {
     const svg = readFileSync(fileURLToPath(new URL('../../public/favicon.svg', import.meta.url)), 'utf8');
     const css = readFileSync(fileURLToPath(new URL('../styles/tokens.css', import.meta.url)), 'utf8');
     const token = (name: string) => new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(css)?.[1]?.toLowerCase();
     expect(svg).toContain(`stroke="${token('parchment')}"`);
     expect(svg).toContain(`fill="${token('soot')}"`);
-    expect(svg.match(/h\d+/g)).toHaveLength(4);
+    expect(svg).toContain(`fill="${token('lantern')}"`);
+    expect(svg).toContain(MARK_PATHS.strata);
+    expect(MARK_PATHS.strata.match(/M/g)).toHaveLength(4);
   });
 });

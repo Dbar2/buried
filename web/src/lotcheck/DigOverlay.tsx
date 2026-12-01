@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Mark as BuriedMark } from '../shell/Mark';
+import { BuriedMark } from '../shell/BuriedMark';
 import * as copy from './copy';
 import { autoDepthAt, autoTotalMs, bottomOf, clampDepth, depthState, snapDepth, stepDepth, SWING_REST, swingStep, TOP, TOUCH_SHARE_PER_MARK, wheelMarks } from './digDepth';
 import type { DepthState, Swing } from './digDepth';

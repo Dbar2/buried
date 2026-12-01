@@ -61,10 +61,9 @@
   display: none !important;
 }
 
-/* The mark glows faintly on the night pages. A static filter, not an animation. */
-.lotcheck-page .wordmark .mark {
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--lantern) 55%, transparent));
-  stroke: var(--lantern);
+/* The mark's flame glows faintly on the night pages (session 060: the lines stay parchment; only the flame is lantern). A static filter, not an animation. */
+.lotcheck-page .wordmark .mark .mark-flame {
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--lantern) 70%, transparent));
 }
 
 .lotcheck-scroll .lc-cross::before,
@@ -627,7 +626,7 @@
 }
 
 .dg-brand .mark {
-  stroke: var(--lantern);
+  color: var(--parchment);
 }
 
 .dg-ruler {

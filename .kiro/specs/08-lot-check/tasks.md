@@ -71,5 +71,5 @@ One builder session, in order. **(demo)** marks what the demo video needs. Recor
 - [x] 35. The dig by hand: `digDepth.ts`, `DigOverlay.tsx`, tests. (16, 9, P20)
 - [x] 36. The map: `mapView.ts`, `mapLots.ts`, `MapPage.tsx`, route, ways in, Sources rows, weight. (17, P21, P22)
 - [x] 37. Sound: `sound.ts`, the header button, the hooks, Sources line. (18)
-- [ ] 38. The mark: `BuriedMark.tsx`, favicon, `docs/brand/buried-mark.svg`. (19)
+- [x] 38. The mark: `BuriedMark.tsx`, favicon, `docs/brand/buried-mark.svg`. (19)
 - [ ] 39. Browser tests, final runs, screenshots, notes.

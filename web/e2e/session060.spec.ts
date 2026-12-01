@@ -340,3 +340,14 @@ for (const size of SIZES) {
     });
   });
 }
+
+test('the mark reads at 16, 28 and 96 px', async ({ page }) => {
+  await page.setViewportSize({ width: 220, height: 120 });
+  await page.goto('/favicon.svg');
+  const svg = await page.locator('svg').evaluate((el) => el.outerHTML);
+  await page.goto('/how');
+  await page.setContent(
+    `<body style="margin:0;background:#121715;display:flex;gap:24px;align-items:end;padding:10px">${[16, 28, 96].map((s) => svg.replace('<svg ', `<svg width="${s}" height="${s}" `)).join('')}</body>`,
+  );
+  await page.screenshot({ path: `${OUT}/mark-sizes.png` });
+});
