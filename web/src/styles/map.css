@@ -92,6 +92,7 @@
   position: relative;
   touch-action: none;
   user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .map-view:active {
@@ -315,6 +316,31 @@
   outline-offset: 2px;
 }
 
+/* Shown whenever the block is not wholly in view (session 061). */
+.map-back {
+  background: var(--soot);
+  border: 1px solid var(--parchment-dim);
+  border-radius: 2px;
+  color: var(--parchment);
+  cursor: pointer;
+  font: inherit;
+  left: 64px;
+  min-height: 44px;
+  padding: 0 14px;
+  position: absolute;
+  top: 12px;
+}
+
+.map-back:focus-visible {
+  outline: 2px solid var(--lantern);
+  outline-offset: 2px;
+}
+
+/* The touch line of the instructions is for a phone. */
+.map-lede-touch {
+  display: none;
+}
+
 .map-note {
   bottom: 12px;
   left: 12px;
@@ -437,6 +463,10 @@
 
   .map-view {
     height: 60vh;
+  }
+
+  .map-lede-touch {
+    display: inline;
   }
 
   .map-card {

@@ -443,3 +443,10 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
       (Extends 17.6, whose card "at a corner" is the lower right on a wide window.)
 17.14 A change of year on the map SHALL crossfade in 400 ms, as on the Result (13.4), and cut at once under
       reduced motion.
+17.15 ON touch, on the map, a press held 250 ms without moving SHALL show the lantern lens under the finger, and it
+      SHALL follow the finger until release; a drag that moves sooner SHALL pan. The release after a hold SHALL NOT
+      open a lot. On a phone the instruction line SHALL end "Press and hold for the lantern." (Replaces session 060's
+      "the map's lens is for a mouse only".)
+17.16 A double click or a double tap SHALL zoom in about the point (on a lit lot, the first click or tap already
+      starts the dig, so the zoom applies off the lit lots). A "Back to the block" button SHALL be shown whenever the
+      block is not wholly in view and SHALL return to the opening view (17.13).

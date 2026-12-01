@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent, ReactNode } from 'react';
 import type { Pt } from '../block/sheetTransform';
 import { plainYears } from '../evidence';
 import type { PolygonalGeometry } from '../evidence';
@@ -15,7 +15,7 @@ import { industrialLots } from './landing';
 import { lensRadius } from './lens';
 import { countOf, fogLabelPoints, lotClasses, MAP_LOTS_URL, mapCount, parseMapLots } from './mapLots';
 import type { LotClass } from './mapLots';
-import { boxOfPoints, boxOnScreen, clampView, fitView, frameHeight, frameOf, limitsFor, openingView, panBy, tileMatrix, toMap, worldToContent, zoomAbout } from './mapView';
+import { boxInView, boxOfPoints, boxOnScreen, clampView, fitView, frameHeight, frameOf, HOLD_MS, HOLD_SLOP_PX, isDoubleTap, limitsFor, openingView, panBy, tileMatrix, toMap, worldToContent, zoomAbout } from './mapView';
 import type { Box, Frame, Limits, View } from './mapView';
 import { ART, Fog } from './night';
 import type { Photo } from './photos';
@@ -47,6 +47,9 @@ export const MAP_COPY = {
   loading: 'Loading the map.',
   showKey: 'Show the key',
   hideKey: 'Hide the key',
+  hold: 'Press and hold for the lantern.',
+  back: 'Back to the block',
+  clickToDig: 'Click to dig here',
 } as const;
 
 type Stop = { key: string; year: string; label: string; kind: 'plan' | 'photo' | 'today'; sourceIds: string[] };
@@ -337,9 +340,32 @@ export function MapPage() {
     return box ? [event.clientX - box.left, event.clientY - box.top] : [0, 0];
   };
 
+  // Touch (session 061): a press held 250 ms without moving shows the lens under the finger until release; a
+  // drag that moves sooner pans. Two quick taps zoom in about the point.
+  const hold = useRef<{ id: number; start: Pt; timer: number; active: boolean } | null>(null);
+  const lastTap = useRef<{ t: number; p: Pt } | null>(null);
+  const moved = useRef(false);
+  const swallowClick = useRef(false);
+  const endHold = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    hold.current = null;
+  };
+
   const onDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.target instanceof Element && event.target.closest('button, a.map-pinlink, .map-card')) return;
-    pointers.current.set(event.pointerId, local(event));
+    const p = local(event);
+    pointers.current.set(event.pointerId, p);
+    moved.current = false;
+    if (pointers.current.size === 1 && event.pointerType !== 'mouse' && lensStop && !underneath) {
+      const id = event.pointerId;
+      const timer = window.setTimeout(() => {
+        if (!hold.current || hold.current.id !== id) return;
+        hold.current.active = true;
+        const at = pointers.current.get(id) ?? p;
+        setLens({ x: at[0], y: at[1] });
+      }, HOLD_MS);
+      hold.current = { id, start: p, timer, active: false };
+    } else endHold();
     if (pointers.current.size === 2 && view) {
       const [a, b] = [...pointers.current.values()] as [Pt, Pt];
       pinch.current = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), view };
@@ -348,6 +374,17 @@ export function MapPage() {
   const onMove = (event: PointerEvent<HTMLDivElement>) => {
     const p = local(event);
     if (event.pointerType === 'mouse' && lensStop && !underneath) setLens({ x: p[0], y: p[1] });
+    const h = hold.current;
+    if (h && h.id === event.pointerId) {
+      if (h.active) {
+        pointers.current.set(event.pointerId, p);
+        setLens({ x: p[0], y: p[1] });
+        return;
+      }
+      // Still deciding: a small wobble is not a drag; a real move cancels the hold and pans.
+      if (Math.hypot(p[0] - h.start[0], p[1] - h.start[1]) <= HOLD_SLOP_PX) return;
+      endHold();
+    }
     const before = pointers.current.get(event.pointerId);
     if (!before || !view) return;
     pointers.current.set(event.pointerId, p);
@@ -362,13 +399,40 @@ export function MapPage() {
     }
     const [dx, dy] = [p[0] - before[0], p[1] - before[1]];
     if (Math.hypot(dx, dy) > 0) {
-      if (!viewport.current?.hasPointerCapture(event.pointerId)) viewport.current?.setPointerCapture(event.pointerId);
+      moved.current = true;
+      try {
+        if (!viewport.current?.hasPointerCapture(event.pointerId)) viewport.current?.setPointerCapture(event.pointerId);
+      } catch {
+        // A pointer the browser no longer knows: pan without capture.
+      }
       apply(panBy(view, dx, dy));
     }
   };
   const onUp = (event: PointerEvent<HTMLDivElement>) => {
+    const p = local(event);
+    const wasLens = hold.current?.id === event.pointerId && hold.current.active;
+    if (hold.current?.id === event.pointerId) endHold();
+    if (wasLens) {
+      setLens(null);
+      // The release after a hold is not a click on the lot under the finger.
+      swallowClick.current = true;
+      window.setTimeout(() => (swallowClick.current = false), 400);
+    } else if (event.type === 'pointerup' && event.pointerType !== 'mouse' && !moved.current && pointers.current.size === 1) {
+      const tap = { t: event.timeStamp, p };
+      if (isDoubleTap(lastTap.current, tap)) {
+        lastTap.current = null;
+        zoom(ZOOM_STEP, p, true);
+      } else lastTap.current = tap;
+    }
     pointers.current.delete(event.pointerId);
     if (pointers.current.size < 2) pinch.current = null;
+  };
+  const onDouble = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (event.target instanceof Element && event.target.closest('button, .map-card')) return;
+    const box = viewport.current?.getBoundingClientRect();
+    if (!box) return;
+    event.preventDefault();
+    zoom(ZOOM_STEP, [event.clientX - box.left, event.clientY - box.top], true);
   };
 
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -485,7 +549,13 @@ export function MapPage() {
         <Fog />
         <header className="map-head">
           <h1 className="lc-headline map-title">{MAP_COPY.heading}</h1>
-          <p className="lc-lede map-lede">{MAP_COPY.lede}</p>
+          <p className="lc-lede map-lede">
+            {MAP_COPY.lede}
+            <span className="map-lede-touch" data-testid="map-lede-touch">
+              {' '}
+              {MAP_COPY.hold}
+            </span>
+          </p>
         </header>
         <div className="map-bar">
           <div className="lc-years map-years" role="radiogroup" aria-label={MAP_COPY.years} data-testid="map-years">
@@ -516,6 +586,11 @@ export function MapPage() {
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
+          onDoubleClick={onDouble}
+          onContextMenu={(e) => {
+            // A long press shows the lens, not the browser's menu.
+            if (hold.current?.active || lens) e.preventDefault();
+          }}
           onPointerLeave={() => setLens(null)}
           data-testid="map-view"
           data-year={shownStop?.key ?? ''}
@@ -576,6 +651,10 @@ export function MapPage() {
                       data-lit={lit === l.id}
                       data-active={hover === l.id}
                       onClick={(e) => {
+                        if (swallowClick.current) {
+                          e.preventDefault();
+                          return;
+                        }
                         if (l.cls !== 'recorded') return;
                         e.preventDefault();
                         setDig(l.id);
@@ -644,6 +723,19 @@ export function MapPage() {
               −
             </button>
           </div>
+          {view && covered && !boxInView(view, size, covered.box) ? (
+            <button
+              type="button"
+              className="map-back"
+              onClick={() => {
+                const v = opening();
+                if (v) apply(v, true);
+              }}
+              data-testid="map-back"
+            >
+              {MAP_COPY.back}
+            </button>
+          ) : null}
           {caption ? (
             <p className="lc-photo-note map-note" data-testid="map-approximate">
               {caption}

@@ -100,5 +100,67 @@ for (const size of SIZES) {
       await expect(page.getByTestId('map-view')).toHaveAttribute('data-year', 'today');
       await expect(page.getByTestId('map-fade')).toHaveCount(0);
     });
+
+    test('touch: press and hold shows the lens and it follows; a quick drag pans; a double tap zooms', async ({ page }) => {
+      test.skip(size.name !== 'phone', 'touch on the phone');
+      const view = await openMap(page);
+      await expect(page.getByTestId('map-lede-touch')).toHaveText('Press and hold for the lantern.');
+      const vb = (await view.boundingBox()) as Rect;
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: Array<{ x: number; y: number }>) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+      const x = vb.x + vb.width / 2;
+      const y = vb.y + vb.height / 2;
+      const before = await view.getAttribute('data-block-px');
+      // Hold still: the lens, then it follows the finger, then it goes on release.
+      await touch('touchStart', [{ x, y }]);
+      await page.waitForTimeout(450);
+      await expect(page.getByTestId('map-lens')).toBeVisible();
+      const at1 = (await page.getByTestId('map-lens').boundingBox()) as Rect;
+      await touch('touchMove', [{ x: x + 40, y: y + 30 }]);
+      await expect.poll(async () => ((await page.getByTestId('map-lens').boundingBox()) as Rect).x).toBeGreaterThan(at1.x + 30);
+      expect(await view.getAttribute('data-block-px'), 'the hold does not pan').toBe(before);
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/map-hold-${size.name}.png` });
+      await touch('touchEnd', []);
+      await expect(page.getByTestId('map-lens')).toHaveCount(0);
+      await expect(page).toHaveURL(/\/map$/);
+      // A drag that moves at once pans and shows no lens.
+      await touch('touchStart', [{ x, y }]);
+      for (let i = 1; i <= 5; i++) await touch('touchMove', [{ x: x - 12 * i, y }]);
+      await touch('touchEnd', []);
+      await expect(page.getByTestId('map-lens')).toHaveCount(0);
+      expect(await view.getAttribute('data-block-px')).not.toBe(before);
+      // A double tap in the fog zooms in about the point; "Back to the block" brings the opening view back.
+      const s0 = Number(await view.getAttribute('data-scale'));
+      const tx = vb.x + vb.width - 12;
+      const ty = vb.y + 70;
+      for (let i = 0; i < 2; i++) {
+        await touch('touchStart', [{ x: tx, y: ty }]);
+        await touch('touchEnd', []);
+        await page.waitForTimeout(80);
+      }
+      await expect.poll(async () => Number(await view.getAttribute('data-scale'))).toBeGreaterThan(s0 * 1.3);
+      await expect(page.getByTestId('map-back')).toBeVisible();
+    });
+
+    test('a double click zooms in about the point, and "Back to the block" returns to the opening view', async ({ page }) => {
+      const view = await openMap(page);
+      await expect(page.getByTestId('map-back')).toHaveCount(0);
+      const opening = await view.getAttribute('data-block-px');
+      const s0 = Number(await view.getAttribute('data-scale'));
+      const vb = (await view.boundingBox()) as Rect;
+      if (size.name === 'desktop') {
+        await page.mouse.dblclick(vb.x + vb.width - 30, vb.y + 30);
+        await expect.poll(async () => Number(await view.getAttribute('data-scale'))).toBeGreaterThan(s0 * 1.3);
+      } else {
+        await page.getByTestId('map-zoom-in').click();
+        await page.getByTestId('map-zoom-in').click();
+      }
+      await expect(page.getByTestId('map-back')).toBeVisible();
+      await page.screenshot({ path: `${OUT}/map-back-${size.name}.png` });
+      await page.getByTestId('map-back').click();
+      await expect(page.getByTestId('map-back')).toHaveCount(0);
+      await expect.poll(() => view.getAttribute('data-block-px')).toBe(opening);
+    });
   });
 }
