@@ -129,3 +129,86 @@ test.describe('the end of the dig on a phone (390 by 844)', () => {
     await expect(page).toHaveURL(RESULT, { timeout: 3000 });
   });
 });
+
+type Rect = { x: number; y: number; width: number; height: number };
+
+/** Every animation that ends has ended. */
+async function finite(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const all = document.getAnimations().filter((a) => (a.effect?.getComputedTiming().iterations ?? 1) !== Infinity);
+    await Promise.all(all.map((a) => a.finished.catch(() => undefined)));
+  });
+}
+
+async function openMap(page: Page) {
+  await page.goto('/map');
+  const view = page.getByTestId('map-view');
+  await expect(view).toHaveAttribute('data-ready', 'true');
+  await expect(view).not.toHaveAttribute('data-block-px', '');
+  return view;
+}
+
+for (const size of [
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'phone', width: 390, height: 844 },
+] as const) {
+  test.describe(`the map, ${size.name} ${size.width} by ${size.height}`, () => {
+    test.use({ viewport: { width: size.width, height: size.height }, hasTouch: size.name === 'phone' });
+
+    test('until the first picture is in, the watchman says the map is unrolling; then "Map ready"', async ({ page }) => {
+      // A slow connection: every plan tile arrives 2.5 s late.
+      await page.route('**/data/tiles/*.jpg', async (route) => {
+        await new Promise((r) => setTimeout(r, 2500));
+        await route.continue();
+      });
+      await page.goto('/map');
+      const unrolling = page.getByTestId('map-unrolling');
+      await expect(unrolling).toBeVisible();
+      await expect(unrolling).toHaveText('Unrolling the map…');
+      await page.screenshot({ path: `${OUT}/map-unrolling-${size.name}.png` });
+      await expect(page.getByTestId('map-view')).toHaveAttribute('data-ready', 'true', { timeout: 15000 });
+      await expect(unrolling).toHaveCount(0);
+      await expect(page.locator('.map-page > [role="status"][aria-live="polite"]')).toHaveText('Map ready');
+    });
+
+    test('the opening view: the plans nearly fill the frame, and the count card is off the sheet', async ({ page }) => {
+      const view = await openMap(page);
+      const vb = (await view.boundingBox()) as Rect;
+      const [minX, minY, maxX, maxY] = ((await view.getAttribute('data-block-px')) ?? '').split(' ').map(Number) as [number, number, number, number];
+      const card = (await page.getByTestId('map-card').boundingBox()) as Rect;
+      const reserve = size.name === 'desktop' ? card.width + 24 : 0;
+      const fills = Math.max((maxY - minY) / vb.height, (maxX - minX) / (vb.width - reserve));
+      expect(fills, `block ${minX} ${minY} ${maxX} ${maxY} in ${vb.width} by ${vb.height}`).toBeGreaterThan(0.86);
+      expect(fills).toBeLessThan(0.9);
+      const overlaps = card.x < vb.x + maxX && card.x + card.width > vb.x + minX && card.y < vb.y + maxY && card.y + card.height > vb.y + minY;
+      expect(overlaps, 'the count card does not lie on the sheet').toBe(false);
+      // The plan lies on parchment: the scan multiplies onto the paper, with a shadow and a soft edge.
+      const plate = page.getByTestId('map-plate-main').first();
+      expect(await plate.evaluate((el) => getComputedStyle(el).mixBlendMode)).toBe('multiply');
+      await expect(page.locator('.map-sheet-shadow').first()).toBeAttached();
+      await expect(page.locator('.map-sheet-edge').first()).toBeAttached();
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/map-sheet-${size.name}.png` });
+    });
+
+    test('over Today the lens shows parchment and "off this sheet" where the plan has no picture', async ({ page }) => {
+      test.skip(size.name !== 'desktop', 'the mouse lens');
+      const view = await openMap(page);
+      await page.getByTestId('map-year-today').check({ force: true });
+      await expect(view).toHaveAttribute('data-year', 'today');
+      const vb = (await view.boundingBox()) as Rect;
+      const [minX, minY, maxX, maxY] = ((await view.getAttribute('data-block-px')) ?? '').split(' ').map(Number) as [number, number, number, number];
+      // Off the sheet: to the left of the block, halfway down.
+      await page.mouse.move(vb.x + Math.max(140, minX - 160), vb.y + (minY + maxY) / 2);
+      await expect(page.getByTestId('map-lens')).toBeVisible();
+      await expect(page.getByTestId('map-lens-off')).toHaveText('off this sheet');
+      expect(await page.locator('.map-lens .map-ground-paper').evaluate((el) => getComputedStyle(el).fill)).toBe('rgb(232, 220, 193)');
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/map-lens-off-${size.name}.png` });
+      // On the sheet: no note.
+      await page.mouse.move(vb.x + (minX + maxX) / 2, vb.y + maxY - 0.25 * (maxY - minY));
+      await expect(page.getByTestId('map-lens')).toBeVisible();
+      await expect(page.getByTestId('map-lens-off')).toHaveCount(0);
+    });
+  });
+}

@@ -104,9 +104,75 @@
   outline-offset: 2px;
 }
 
-.map-loading {
-  color: var(--parchment-dim);
-  padding: 24px;
+/* Until the first picture is in: the watchman's line on the fog, in the frame (session 062). */
+.map-unrolling {
+  background: var(--haze);
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 5;
+}
+
+.map-unrolling .lc-fog {
+  height: 100%;
+}
+
+.map-unrolling-slip {
+  align-items: center;
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  display: flex;
+  font-family: var(--font-heading);
+  font-style: italic;
+  gap: 10px;
+  left: 50%;
+  margin: 0;
+  padding: 6px 14px 6px 6px;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
+.map-unrolling-slip img {
+  flex: none;
+  height: 64px;
+  width: auto;
+}
+
+/* The plan lies on parchment and the scan multiplies onto it, as on the Result: white becomes paper. */
+.map-plate {
+  mix-blend-mode: multiply;
+}
+
+/* The sheet on the dark ground: a soft shadow under it and a soft paper edge round it. */
+.map-sheet-shadow {
+  fill: var(--soot);
+  opacity: 0.75;
+}
+
+.map-sheet-edge {
+  fill: none;
+  stroke: var(--parchment-dim);
+  stroke-width: 1.5;
+}
+
+/* In the lens, where the plan has no picture: bare paper and a small note. */
+.map-ground.map-ground-paper {
+  fill: var(--parchment);
+}
+
+.map-lens-off {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  top: calc(50% + 28px);
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
 
 .map-content {

@@ -95,6 +95,8 @@ export const WATCHMAN = {
   digIdle: "Go on. Scroll down. I'll hold the rope.",
   map: 'Drag to wander. The lit lots have something under them.',
   mapFog: "Fog means I haven't dug there. Yet.",
+  /** In the map's frame until its first picture has loaded (session 062). */
+  mapLoading: 'Unrolling the map…',
 } as const;
 
 /**

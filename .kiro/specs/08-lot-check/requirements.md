@@ -487,3 +487,11 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
 17.18 (Session 062, amends 17.8.) THE Landing's plan picture SHALL carry no "Open the map" label: it sat under the
       lantern and read as a blank chip. "Explore the map" beside "Dig" is the labelled way in; the paper's margin
       still opens `/map`.
+17.19 (Session 062, extends 17.5.) IN the map's lens over Today, where the first plan has no picture, the lens SHALL
+      show parchment, not black, and when its centre is off the plates the words "off this sheet" in small type.
+17.20 (Session 062.) UNTIL the map's first picture has loaded the frame SHALL show the fog and the watchman's line
+      "Unrolling the map…"; once it has, "Map ready" SHALL be announced politely.
+17.21 (Session 062, refines 17.2.) ON the map a plan SHALL lie on parchment with the scan multiplied onto it, as on
+      the Result, with a soft paper edge and a soft shadow under the sheet.
+17.22 (Session 062, amends 17.13.) AT the opening view the plans' outline SHALL nearly fill the room it has, with a
+      margin of about 6 per cent on each side (it was 80 per cent), and the count card SHALL NOT lie on it.

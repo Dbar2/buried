@@ -46,12 +46,14 @@ export const MAP_COPY = {
   dig: 'Dig here.',
   onPlan: 'fire-insurance plan',
   photo: 'aerial photograph',
-  loading: 'Loading the map.',
   showKey: 'Show the key',
   hideKey: 'Hide the key',
   hold: 'Press and hold for the lantern.',
   back: 'Back to the block',
   clickToDig: 'Click to dig here',
+  /** In the lens, where the plan has no picture (session 062). */
+  offSheet: 'off this sheet',
+  ready: 'Map ready',
 } as const;
 
 type Stop = { key: string; year: string; label: string; kind: 'plan' | 'photo' | 'today'; sourceIds: string[] };
@@ -464,6 +466,10 @@ export function MapPage() {
     [tiles, wide, wide1939, photos],
   );
   const planIn = tiles.some((t) => ready.has(t.src));
+  // The first picture is in: say so, politely (session 062).
+  useEffect(() => {
+    if (planIn) setAnnounce(MAP_COPY.ready);
+  }, [planIn]);
   useEffect(() => {
     const want = [...srcsFor(shownStop), ...(lens || underneath ? srcsFor(lensStop) : [])];
     const isTile = (src: string) => tiles.some((t) => t.src === src);
@@ -496,8 +502,8 @@ export function MapPage() {
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
-  /** The pictures of one year, in content metres. */
-  const layer = (s: Stop | null, where: string): ReactNode => {
+  /** The pictures of one year, in content metres. In the lens a plan lies on bare parchment, with no photograph under it. */
+  const layer = (s: Stop | null, where: string, inLens = false): ReactNode => {
     if (!s || !frame) return null;
     const img = (p: Photo | null, cls: string) =>
       p && ready.has(p.src) ? (() => {
@@ -505,24 +511,37 @@ export function MapPage() {
         return <image key={`${where}-${p.id}`} className={cls} href={p.src} x={x} y={y} width={p.bounds[2] - p.bounds[0]} height={p.bounds[3] - p.bounds[1]} preserveAspectRatio="none" />;
       })() : null;
     if (s.kind === 'plan') {
+      const plates = tiles.filter((t) => s.sourceIds.includes(t.source));
       return (
         <>
-          {img(wide, 'map-wide map-wide-dim')}
-          {tiles
-            .filter((t) => s.sourceIds.includes(t.source))
-            .map((t, i) => (
-              <g key={`${where}-${t.source}`}>
-                {t.area ? (
-                  <defs>
-                    <clipPath id={`${uid}-${where}-clip-${i}`}>
-                      <path d={t.area} />
-                    </clipPath>
-                  </defs>
-                ) : null}
+          {inLens ? null : img(wide, 'map-wide map-wide-dim')}
+          {/* The sheet lying on the dark ground: a soft shadow and a soft paper edge (session 062). */}
+          {plates.map((t) => (t.area ? <path key={`${where}-shadow-${t.source}`} d={t.area} className="map-sheet-shadow" transform="translate(2 3)" filter={`url(#${uid}-${where}-shadow)`} /> : null))}
+          <defs>
+            <filter id={`${uid}-${where}-shadow`} x="-10%" y="-10%" width="120%" height="120%">
+              <feGaussianBlur stdDeviation="5" />
+            </filter>
+            <filter id={`${uid}-${where}-edge`} x="-5%" y="-5%" width="110%" height="110%">
+              <feGaussianBlur stdDeviation="0.8" />
+            </filter>
+          </defs>
+          {plates.map((t, i) => (
+            <g key={`${where}-${t.source}`}>
+              {t.area ? (
+                <defs>
+                  <clipPath id={`${uid}-${where}-clip-${i}`}>
+                    <path d={t.area} />
+                  </clipPath>
+                </defs>
+              ) : null}
+              {/* The parchment is inside the clipped group, so the scan multiplies onto it: white becomes paper. */}
+              <g clipPath={t.area ? `url(#${uid}-${where}-clip-${i})` : undefined} className="map-sheet">
                 {t.area ? <path d={t.area} className="map-parchment" /> : null}
-                <g clipPath={t.area ? `url(#${uid}-${where}-clip-${i})` : undefined}>{ready.has(t.src) ? <image href={t.src} width={t.w} height={t.h} transform={t.matrix} className="map-plate" data-testid={`map-plate-${where}`} /> : null}</g>
+                {ready.has(t.src) ? <image href={t.src} width={t.w} height={t.h} transform={t.matrix} className="map-plate" data-testid={`map-plate-${where}`} /> : null}
               </g>
-            ))}
+              {t.area ? <path d={t.area} className="map-sheet-edge" filter={`url(#${uid}-${where}-edge)`} /> : null}
+            </g>
+          ))}
         </>
       );
     }
@@ -565,6 +584,12 @@ export function MapPage() {
   })();
   const fogShown = extraFog ? [...fogLabels, extraFog] : fogLabels;
   const lensR = lensRadius(size.width);
+  // Over Today the lens shows the first plan; where its centre is off the plates, it says so on the bare paper.
+  const lensOff = (() => {
+    if (!view || !lens || !lensStop || lensStop.kind !== 'plan' || !covered) return false;
+    const m = toMap(view, [lens.x, lens.y]);
+    return !covered.rings.some((poly) => pointInRings(m, poly));
+  })();
   const shownLot = hover ? lots.find((l) => l.id === hover) : undefined;
   const count = lots.length > 0 ? mapCount(countOf(classes, 'recorded'), lots.length) : null;
   const caption = shownStop?.kind === 'photo' ? MAP_COPY.approximate : null;
@@ -703,23 +728,33 @@ export function MapPage() {
                 </g>
               </svg>
             </div>
-          ) : (
-            <p className="map-loading" role="status">
-              {MAP_COPY.loading}
-            </p>
-          )}
+          ) : null}
+          {!planIn ? (
+            <div className="map-unrolling" data-testid="map-unrolling">
+              <Fog />
+              <p className="map-unrolling-slip">
+                <img src={ART.watchman} alt="" width={353} height={480} decoding="async" />
+                <span>{copy.WATCHMAN.mapLoading}</span>
+              </p>
+            </div>
+          ) : null}
           {view && lens && lensStop && !underneath && frame ? (
             <div className="lc-lens map-lens" aria-hidden="true" style={{ transform: `translate(${lens.x - lensR}px, ${lens.y - lensR}px)`, ['--lens-r' as string]: `${lensR}px` } as CSSProperties} data-testid="map-lens">
               <div className="lc-lens-disc">
                 <div className="map-lens-inner" style={{ transform: `translate(${-(lens.x - lensR)}px, ${-(lens.y - lensR)}px)` }}>
                   <div className="map-content" style={contentStyle}>
                     <svg className="map-svg" width={frame.width} height={frame.height} viewBox={`0 0 ${frame.width} ${frame.height}`}>
-                      <rect className="map-ground" width={frame.width} height={frame.height} />
-                      {layer(lensStop, 'lens')}
+                      <rect className={lensStop.kind === 'plan' ? 'map-ground map-ground-paper' : 'map-ground'} width={frame.width} height={frame.height} />
+                      {layer(lensStop, 'lens', true)}
                     </svg>
                   </div>
                 </div>
               </div>
+              {lensOff ? (
+                <span className="map-lens-off" data-testid="map-lens-off">
+                  {MAP_COPY.offSheet}
+                </span>
+              ) : null}
               <span className="lc-lens-label">{lensStop.kind === 'today' ? 'today' : lensStop.year}</span>
             </div>
           ) : null}
