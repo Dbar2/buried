@@ -83,5 +83,22 @@ for (const size of SIZES) {
       await finite(page);
       await page.screenshot({ path: `${OUT}/map-open-${size.name}.png` });
     });
+
+    test('a change of year crossfades in 400 ms, and cuts under reduced motion', async ({ page }) => {
+      await openMap(page);
+      await page.getByTestId('map-year-plan-1931-35').check({ force: true });
+      await expect(page.getByTestId('map-fade')).toBeAttached();
+      const timing = await page.evaluate(() => {
+        const el = document.querySelector('[data-testid="map-fade"]');
+        const a = el?.getAnimations()[0];
+        return a ? Number(a.effect?.getComputedTiming().duration) : null;
+      });
+      expect(timing).toBe(400);
+      await expect(page.getByTestId('map-fade')).toHaveCount(0, { timeout: 2000 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.getByTestId('map-year-today').check({ force: true });
+      await expect(page.getByTestId('map-view')).toHaveAttribute('data-year', 'today');
+      await expect(page.getByTestId('map-fade')).toHaveCount(0);
+    });
   });
 }

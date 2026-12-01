@@ -441,3 +441,5 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
       part of the frame the count card does not cover. THE count card SHALL NOT cover the block at the opening view;
       on a phone it sits under the map, folded to its count line, with a "Show the key" button that unfolds it.
       (Extends 17.6, whose card "at a corner" is the lower right on a wide window.)
+17.14 A change of year on the map SHALL crossfade in 400 ms, as on the Result (13.4), and cut at once under
+      reduced motion.

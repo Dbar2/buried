@@ -132,6 +132,22 @@
   fill: var(--soot);
 }
 
+/* The last year fades out over the new one (session 061). */
+.map-fade-out {
+  animation: map-fade 400ms ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes map-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 /* Under a plan, today's wider photograph is dimmed and greyed: the plan is the picture. */
 .map-wide-dim {
   filter: grayscale(1) brightness(0.55);

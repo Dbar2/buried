@@ -60,6 +60,8 @@ const PAN_PX = 80;
 const ZOOM_STEP = 1.6;
 /** A zoom from a button eases over this long (design.md "Motion"). */
 const ZOOM_EASE_MS = 200;
+/** A change of year crossfades over this long (design.md "Motion"; at once under reduced motion). */
+const FADE_MS = 400;
 
 const pathOf = (rings: ReadonlyArray<ReadonlyArray<Pt>>, f: Frame): string =>
   rings.map((ring) => `M${ring.map((p) => worldToContent(f, p).map((v) => v.toFixed(2)).join(' ')).join('L')}Z`).join('');
@@ -165,6 +167,25 @@ export function MapPage() {
   const firstPlan = stops.find((s) => s.kind === 'plan') ?? null;
   const lensStop = stop ? (stop.kind === 'today' ? firstPlan : (stops.find((s) => s.kind === 'today') ?? null)) : null;
   const shownStop = underneath && lensStop ? lensStop : stop;
+
+  // A change of year crossfades (session 061): the last year's pictures stay on top and fade out over 400 ms.
+  const [fade, setFade] = useState<Stop | null>(null);
+  const lastShown = useRef<Stop | null>(null);
+  const shownRef = useRef(shownStop);
+  shownRef.current = shownStop;
+  const shownKey = shownStop?.key ?? null;
+  useEffect(() => {
+    const before = lastShown.current;
+    const now = shownRef.current;
+    lastShown.current = now;
+    if (!before || !now || before.key === now.key || prefersReducedMotion()) {
+      setFade(null);
+      return;
+    }
+    setFade(before);
+    const timer = window.setTimeout(() => setFade(null), FADE_MS);
+    return () => window.clearTimeout(timer);
+  }, [shownKey]);
 
   // The covered area: the plans' map areas, the same on every year.
   const covered = useMemo(() => {
@@ -510,6 +531,12 @@ export function MapPage() {
                 <rect className="map-ground" width={frame.width} height={frame.height} />
                 {layer(shownStop, 'main')}
               </svg>
+              {fade ? (
+                <svg key={fade.key} className="map-svg map-fade-out" width={frame.width} height={frame.height} viewBox={`0 0 ${frame.width} ${frame.height}`} aria-hidden="true" data-testid="map-fade">
+                  <rect className="map-ground" width={frame.width} height={frame.height} />
+                  {layer(fade, 'fade')}
+                </svg>
+              ) : null}
               <svg className="map-svg map-over" width={frame.width} height={frame.height} viewBox={`0 0 ${frame.width} ${frame.height}`}>
                 {covered ? (
                   <>
