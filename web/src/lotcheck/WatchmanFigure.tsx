@@ -11,6 +11,9 @@ const isPhone = (): boolean => typeof window !== 'undefined' && !!window.matchMe
 /** The height of the page's sticky header: a slip lifted above it would be under the header, so it is not shown instead. */
 const HEADER_PX = 56;
 
+/** The one re-check after the slip opens, once the page's data has had time to arrive. */
+const SETTLE_MS = 600;
+
 /** The instruction line and the picture of the compare view, when they are in view: on a phone the slip is never over them. */
 function pictureRects(): Rect[] {
   const out: Rect[] = [];
@@ -118,6 +121,9 @@ export function Watchman({ line, action }: { line: string | null; action?: React
     setBlocked(phone && rest.top - next < HEADER_PX);
   }, []);
 
+  // The slip's place, and whether it is shown, are decided when it opens and on a resize, never during a scroll
+  // (session 060: re-measuring on every scroll made it jump and flicker as controls passed under it). One more
+  // check a moment after it opens lets the page's data arrive first.
   useEffect(() => {
     if (gone || line === null || !state.open) return;
     let frame = 0;
@@ -126,17 +132,15 @@ export function Watchman({ line, action }: { line: string | null; action?: React
       frame = requestAnimationFrame(measure);
     };
     soon();
+    const settle = window.setTimeout(soon, SETTLE_MS);
     window.addEventListener('resize', soon);
-    document.addEventListener('scroll', soon, true);
+    // A focus change opens lists and moves controls; it is not a scroll.
     document.addEventListener('focusin', soon);
-    // The page's layout moves as its data arrives and as lists open; a slow check keeps the slip clear of them.
-    const timer = window.setInterval(soon, 400);
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(settle);
       window.removeEventListener('resize', soon);
-      document.removeEventListener('scroll', soon, true);
       document.removeEventListener('focusin', soon);
-      window.clearInterval(timer);
     };
   }, [gone, line, measure, state.open]);
 

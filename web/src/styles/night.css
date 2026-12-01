@@ -157,6 +157,16 @@
   z-index: 1;
 }
 
+/* The text column holds the suggestion list: its stacking context sits above the map, the coverage line, the
+   spade and the watchman, so nothing shows through or over the list (session 060). */
+.lc-landing .lc-landing-text {
+  z-index: 45;
+}
+
+.lc-suggest {
+  isolation: isolate;
+}
+
 .lc-landing .lc-kicker {
   color: var(--parchment);
 }

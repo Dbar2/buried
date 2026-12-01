@@ -66,7 +66,7 @@ One builder session, in order. **(demo)** marks what the demo video needs. Recor
 ## Session 060: the map, a dig you control, sound, the outlines, a new mark
 
 - [x] 32. Write it down: requirements 15 to 19, changes to 9 and 14, design notes, P19 to P22, steering. (0)
-- [ ] 33. Two bugs: the watchman's slip during a scroll; the suggestion list above everything. (14.2, 8)
+- [x] 33. Two bugs: the watchman's slip during a scroll; the suggestion list above everything. (14.2, 8)
 - [ ] 34. The outlines explained: `outlines.ts`, chips, legend, step 1's line. (15, P19)
 - [ ] 35. The dig by hand: `digDepth.ts`, `DigOverlay.tsx`, tests. (16, 9, P20)
 - [ ] 36. The map: `mapView.ts`, `mapLots.ts`, `MapPage.tsx`, route, ways in, Sources rows, weight. (17, P21, P22)
