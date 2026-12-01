@@ -315,10 +315,13 @@ for (const size of SIZES) {
       await expect.poll(asked).toContain('flare');
       await page.waitForTimeout(700);
       await page.keyboard.press('PageDown');
-      await expect.poll(asked).toContain('paper');
-      await expect.poll(asked).toContain('rope');
+      await expect.poll(asked).toContain('earth');
       for (let i = 0; i < 3; i++) await page.keyboard.press('PageDown');
       await expect(page).toHaveURL(/\/lot\/5451729$/);
+      // Session 063: the rope's loop is retired; each plan scoops and its slip rustles.
+      expect(await asked()).toContain('scoop');
+      expect(await asked()).toContain('paper');
+      expect(await asked()).not.toContain('rope');
       // The Result: off, and the choice is remembered.
       await page.getByTestId('sound-toggle').click();
       await expect(page.getByTestId('sound-toggle')).toHaveAttribute('aria-pressed', 'false');

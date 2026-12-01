@@ -203,22 +203,7 @@ for (const size of SIZES) {
       await expect(page.getByTestId('lc-title')).toBeVisible();
     });
 
-    test('hovering a lit lot on the map asks for the paper sound, at most once per 600 ms', async ({ page }) => {
-      test.skip(size.name !== 'desktop', 'hover is for a mouse');
-      await openMap(page);
-      const asked = () => page.evaluate(() => ((window as unknown as { __buriedSounds?: string[] }).__buriedSounds ?? []).filter((s) => s === 'paper').length);
-      const lots = page.getByTestId('map-lot-recorded');
-      const a = (await lots.nth(0).boundingBox()) as Rect;
-      const b = (await lots.nth(5).boundingBox()) as Rect;
-      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-      await page.mouse.move(10, 10);
-      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-      expect(await asked()).toBe(1);
-      await page.waitForTimeout(700);
-      await page.mouse.move(10, 10);
-      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-      expect(await asked()).toBe(2);
-    });
+    // Session 063: the hover sound is gone; e2e/session063.spec.ts checks the map asks for no sound on hover.
 
     test('on the Result the watchman’s slip folds after a 200 px scroll; the ghost stays and a tap unfolds it', async ({ page }) => {
       await page.goto(`/lot/${PERCY}`);

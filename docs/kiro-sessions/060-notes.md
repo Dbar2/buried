@@ -206,3 +206,25 @@ Still open:
 Test counts: `npm --prefix web test` 148 files, 1,328 passed, 1 todo (rerun whole after the two inventory tests were
 updated for the new watchman line and the button's focus ring). Typecheck and build are clean.
 `npx playwright test -c playwright.lotcheck.config.ts`: 124 tests, 119 passed, 5 skipped by design.
+
+## Session 063
+
+Quieter sound, after the maintainer's listen on the live site ("they play too often, it gets annoying on the map").
+Requirement 18.2 was amended first and 18.2a added.
+
+- The looping `rope` is gone from `sound.ts` and `DigOverlay.tsx` (its file stays in `public/lotcheck/sound/`, marked
+  retired in `sound.json`, and is never fetched). The map's hover sound on lit lots is gone.
+- The dig: `flare` at the start; `earth` (gain 0.35) the first time the lantern moves down; `scoop` on arriving at a
+  plan while going down (not on leaving, not coming back up), `paper` 150 ms after it; `thud` at the bottom.
+- The watchman's `ghost` is asked for once per visit (`sessionStorage` key `buried.ghost`), and only once a sound may
+  be tried, so a first page with no press does not use it up.
+- `Limiter` in `sound.ts`: the same sound is dropped within 1.2 s, and a third sound is dropped while two play (a sound
+  counts as playing until its `onended`). Master gain 0.4.
+- The Sources page's Sound section lists the seven effects and says none is a loop.
+- Tests: `sound.test.ts` (the limiter, the gains, once per visit); `e2e/session063.spec.ts` (a wheel dig asks for
+  exactly `flare`, `earth`, `scoop` and `paper` per plan, `thud`; ten lit lots hovered ask for nothing; one `ghost`
+  across Landing, map and Result). The session 061 hover test was removed and session 060's sound test now expects
+  `earth`, `scoop` and `paper` and no `rope`.
+
+Test counts: `npm --prefix web test` 148 files, 1,331 passed, 1 todo. Typecheck and build clean.
+`npx playwright test -c playwright.lotcheck.config.ts`: 125 tests, 121 passed, 4 skipped by design.

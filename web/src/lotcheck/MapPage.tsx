@@ -21,7 +21,6 @@ import type { Box, Frame, Limits, View } from './mapView';
 import { ART, Fog } from './night';
 import type { Photo } from './photos';
 import { loadContext, loadPhotos } from './usePictures';
-import { sound } from './sound';
 import { useLotData } from './useLotData';
 import { Watchman } from './WatchmanFigure';
 import '../styles/lotcheck.css';
@@ -714,7 +713,6 @@ export function MapPage() {
                       onPointerEnter={() => {
                         if (l.cls !== 'recorded') return;
                         setHover(l.id);
-                        sound.hover();
                       }}
                       onPointerLeave={() => setHover(null)}
                       onFocus={() => l.cls === 'recorded' && setHover(l.id)}

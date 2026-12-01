@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HOVER_MS, mayTry, PRESSED_KEY, QUEUE_MS, queuedPlays, Sound, soundDefault, throttleOk } from './sound';
+import { GHOST_KEY, Limiter, MASTER_VOLUME, MAX_PLAYING, mayTry, PRESSED_KEY, QUEUE_MS, queuedPlays, REPEAT_MS, Sound, SOUND_GAIN, soundDefault } from './sound';
 
 describe('soundDefault', () => {
   it('is on by default, off under reduced motion, and a stored choice wins', () => {
@@ -25,16 +25,37 @@ describe('the rules for a sound across page loads (session 061)', () => {
     expect(queuedPlays(1000, 999)).toBe(false);
   });
 
-  it('the hover sound waits 600 ms between plays', () => {
-    expect(throttleOk(null, 0, HOVER_MS)).toBe(true);
-    expect(throttleOk(0, HOVER_MS - 1, HOVER_MS)).toBe(false);
-    expect(throttleOk(0, HOVER_MS, HOVER_MS)).toBe(true);
+});
+
+describe('the limiter (session 063)', () => {
+  it('drops the same sound within 1.2 s', () => {
+    const l = new Limiter();
+    expect(l.admit('scoop', 0)).toBe(true);
+    l.release();
+    expect(l.admit('scoop', REPEAT_MS - 1)).toBe(false);
+    expect(l.admit('scoop', REPEAT_MS)).toBe(true);
+  });
+
+  it('drops a third sound while two are playing, and admits one once a sound has ended', () => {
+    const l = new Limiter();
+    expect(MAX_PLAYING).toBe(2);
+    expect(l.admit('earth', 0)).toBe(true);
+    expect(l.admit('scoop', 10)).toBe(true);
+    expect(l.admit('paper', 160)).toBe(false);
+    l.release();
+    expect(l.admit('paper', 170)).toBe(true);
+  });
+
+  it('the master gain is 0.4 and the earth sound plays at about 0.35', () => {
+    expect(MASTER_VOLUME).toBe(0.4);
+    expect(SOUND_GAIN.earth).toBe(0.35);
   });
 });
 
 /** A window with a fake audio context whose `resume` the test controls, and a record of started sounds. */
 function fakeWindow(opts: { pressed: boolean; allowed: boolean }) {
   const started: string[] = [];
+  const sources: { buffer: unknown; onended: null | (() => void) }[] = [];
   const handlers = new Map<string, Set<() => void>>();
   const session = new Map<string, string>(opts.pressed ? [[PRESSED_KEY, '1']] : []);
   class Ctx {
@@ -49,7 +70,16 @@ function fakeWindow(opts: { pressed: boolean; allowed: boolean }) {
       return { gain: { value: 0, setTargetAtTime() {} }, connect() {} };
     }
     createBufferSource() {
-      const src = { buffer: null as unknown, loop: false, connect() {}, start: () => started.push(String(src.buffer)), stop() {} };
+      const src = {
+        buffer: null as unknown,
+        onended: null as null | (() => void),
+        connect() {},
+        start: () => {
+          started.push(String(src.buffer));
+          sources.push(src);
+        },
+        stop() {},
+      };
       return src;
     }
     decodeAudioData(bytes: { name: string }) {
@@ -68,7 +98,8 @@ function fakeWindow(opts: { pressed: boolean; allowed: boolean }) {
   const press = () => {
     for (const h of [...(handlers.get('pointerdown') ?? [])]) h();
   };
-  return { win, started, session, press };
+  const end = (name: string) => sources.find((s) => String(s.buffer) === name)?.onended?.();
+  return { win, started, session, press, end };
 }
 
 describe('Sound on a fresh load (session 061)', () => {
@@ -125,15 +156,36 @@ describe('Sound on a fresh load (session 061)', () => {
     expect(f.started).toEqual([]);
   });
 
-  it('the hover sound plays at most once per 600 ms', async () => {
+  it('through the player: the same sound twice within 1.2 s starts once, and a third concurrent sound is dropped', async () => {
     const f = fakeWindow({ pressed: false, allowed: true });
     const s = new Sound(f.win as never);
     f.press();
-    s.hover();
-    s.hover();
-    await flush(HOVER_MS);
-    s.hover();
+    s.play('stamp');
+    s.play('stamp');
     await flush(10);
-    expect(f.started).toEqual(['paper', 'paper']);
+    expect(f.started).toEqual(['stamp']);
+    s.play('scoop');
+    s.play('paper');
+    await flush(10);
+    expect(f.started).toEqual(['stamp', 'scoop']);
+    f.end('stamp');
+    s.play('paper');
+    await flush(10);
+    expect(f.started).toEqual(['stamp', 'scoop', 'paper']);
+  });
+
+  it('the watchman’s sound is asked for once per visit, and not on a page with no press yet', async () => {
+    const f = fakeWindow({ pressed: false, allowed: true });
+    const s = new Sound(f.win as never);
+    s.playOncePerVisit('ghost', GHOST_KEY);
+    expect(f.session.get(GHOST_KEY)).toBeUndefined();
+    f.press();
+    s.playOncePerVisit('ghost', GHOST_KEY);
+    await flush(10);
+    expect(f.started).toEqual(['ghost']);
+    const next = new Sound(f.win as never);
+    next.playOncePerVisit('ghost', GHOST_KEY);
+    await flush(REPEAT_MS + 10);
+    expect(f.started).toEqual(['ghost']);
   });
 });

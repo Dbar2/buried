@@ -3,16 +3,23 @@
  * ignored. Sound is decoration (product.md rule 20): nothing plays before the visitor's first click, tap or key press on
  * the page, and no sound stands for a finding.
  *
+ * Session 063: few sounds, each tied to something the visitor did, and never a loop. The same sound does not start
+ * again within `REPEAT_MS`, and no more than `MAX_PLAYING` play at once (a new one is dropped).
+ *
  * In an automated browser (`navigator.webdriver`) every request is recorded in `window.__buriedSounds`, and nothing
  * plays unless the test sets `window.__buriedSoundPlay = true`. For a real visitor neither hook does anything.
  */
 
-export type SoundName = 'flare' | 'rope' | 'paper' | 'thud' | 'stamp' | 'ghost';
+export type SoundName = 'flare' | 'earth' | 'scoop' | 'paper' | 'thud' | 'stamp' | 'ghost';
 export const SOUND_DIR = '/lotcheck/sound';
 export const SOUND_KEY = 'buried.sound';
-export const MASTER_VOLUME = 0.5;
-/** The rope is silent below this speed (marks per second, as the dig reports it from 0 to 1). */
-const ROPE_SILENT = 0.03;
+export const MASTER_VOLUME = 0.4;
+/** A sound's own gain under the master (1 when not listed). */
+export const SOUND_GAIN: Partial<Record<SoundName, number>> = { earth: 0.35 };
+/** The same sound cannot start again this soon (ms). */
+export const REPEAT_MS = 1200;
+/** At most this many sounds play at once. */
+export const MAX_PLAYING = 2;
 
 /** On by default; off by default under reduced motion; a stored choice wins either way. Pure. */
 export function soundDefault(stored: string | null, reducedMotion: boolean): boolean {
@@ -23,12 +30,12 @@ export function soundDefault(stored: string | null, reducedMotion: boolean): boo
 
 /** `sessionStorage` key: the visitor has pressed something during this visit (session 061). */
 export const PRESSED_KEY = 'buried.pressed';
+/** `sessionStorage` key: the watchman's sound has been asked for in this visit (session 063). */
+export const GHOST_KEY = 'buried.ghost';
 /** A sound the browser refused on a fresh load is played on the next press only if that comes this soon (ms). */
 export const QUEUE_MS = 1500;
 /** How long a fresh load waits to see whether the browser lets its audio start before it queues the sound (ms). */
 const RESUME_WAIT_MS = 120;
-/** The map's lit lots make their hover sound at most this often (ms). */
-export const HOVER_MS = 600;
 
 /** Whether a sound may be tried: on, and either pressed on this page or pressed earlier in the visit. Pure. */
 export const mayTry = (on: boolean, pressedHere: boolean, pressedThisVisit: boolean): boolean => on && (pressedHere || pressedThisVisit);
@@ -36,8 +43,27 @@ export const mayTry = (on: boolean, pressedHere: boolean, pressedThisVisit: bool
 /** Whether a queued sound still plays on a press at `pressAt`. Pure. */
 export const queuedPlays = (queuedAt: number, pressAt: number): boolean => pressAt >= queuedAt && pressAt - queuedAt <= QUEUE_MS;
 
-/** Whether a throttled sound may play again. Pure. */
-export const throttleOk = (last: number | null, now: number, gapMs: number): boolean => last === null || now - last >= gapMs;
+/**
+ * The limiter: `admit` says whether a sound may start now and, if so, counts it as playing until `release`. A sound
+ * is refused when the same one started less than `REPEAT_MS` ago, or when `MAX_PLAYING` are already playing.
+ */
+export class Limiter {
+  private last = new Map<SoundName, number>();
+  private playing = 0;
+
+  admit(name: SoundName, now: number): boolean {
+    const at = this.last.get(name);
+    if (at !== undefined && now - at < REPEAT_MS) return false;
+    if (this.playing >= MAX_PLAYING) return false;
+    this.last.set(name, now);
+    this.playing += 1;
+    return true;
+  }
+
+  release(): void {
+    this.playing = Math.max(0, this.playing - 1);
+  }
+}
 
 type Hooks = { __buriedSounds?: string[]; __buriedSoundPlay?: unknown };
 
@@ -67,14 +93,11 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private buffers = new Map<SoundName, Promise<AudioBuffer | null>>();
-  private ropeSource: AudioBufferSourceNode | null = null;
-  private ropeGain: GainNode | null = null;
-  private ropeMoving = false;
   private listeners = new Set<() => void>();
   /** Pressed earlier in this visit (another page load): sounds are tried, and queued if the browser refuses. */
   private visited: boolean;
-  private queued: { name: Exclude<SoundName, 'rope'>; at: number } | null = null;
-  private lastHover: number | null = null;
+  private queued: { name: SoundName; at: number } | null = null;
+  private limiter = new Limiter();
 
   constructor(private readonly win: (Window & Hooks) | null) {
     this.on = soundDefault(this.read(), win ? reducedMotion() : true);
@@ -166,7 +189,6 @@ export class Sound {
     } catch {
       // The choice lasts for this page only.
     }
-    if (!on) this.stopRope();
     for (const l of this.listeners) l();
   }
 
@@ -180,7 +202,7 @@ export class Sound {
    * fresh load after a press earlier in the visit it is tried; if the browser does not let the audio start, it is
    * queued and plays on the next press if that comes within `QUEUE_MS`, otherwise it is dropped.
    */
-  play(name: Exclude<SoundName, 'rope'>): void {
+  play(name: SoundName): void {
     this.record(name);
     if (!this.audible()) return;
     if (this.unlocked) {
@@ -205,73 +227,46 @@ export class Sound {
     this.win?.setTimeout(decide, RESUME_WAIT_MS);
   }
 
-  /** The map's hover sound on a lit lot (session 061): `paper`, at most once per `HOVER_MS`. */
-  hover(): void {
-    const now = this.now();
-    if (!throttleOk(this.lastHover, now, HOVER_MS)) return;
-    this.lastHover = now;
-    this.play('paper');
+  /**
+   * A sound asked for once per visit (the watchman's, session 063), remembered in `sessionStorage` under `key`. It is
+   * asked for only when it may be tried (sound on, and a press on this page or earlier in the visit), so a first page
+   * with no press does not use up the visit's one sound.
+   */
+  playOncePerVisit(name: SoundName, key: string): void {
+    const store = sessionFlag(this.win);
+    if (store?.getItem(key) === '1') return;
+    if (!mayTry(this.on, this.unlocked, this.visited)) return;
+    try {
+      store?.setItem(key, '1');
+    } catch {
+      // Without storage it is once per page load.
+    }
+    this.play(name);
   }
 
-  private start(name: Exclude<SoundName, 'rope'>): void {
+  private start(name: SoundName): void {
     if (!this.audible()) return;
     void this.buffer(name).then((b) => {
       const ctx = this.ctx;
       if (!b || !ctx || !this.master || !this.audible()) return;
+      if (!this.limiter.admit(name, this.now())) return;
       try {
         void ctx.resume();
         const src = ctx.createBufferSource();
         src.buffer = b;
-        src.connect(this.master);
+        const gain = SOUND_GAIN[name];
+        if (gain !== undefined) {
+          const g = ctx.createGain();
+          g.gain.value = gain;
+          g.connect(this.master);
+          src.connect(g);
+        } else src.connect(this.master);
+        src.onended = () => this.limiter.release();
         src.start();
       } catch {
-        // Ignored: sound is decoration.
+        this.limiter.release();
       }
     });
-  }
-
-  /** The rope's creak while the lantern moves: `speed` 0 to 1 sets its volume; 0 is silent. */
-  rope(speed: number): void {
-    const moving = speed > ROPE_SILENT;
-    if (moving && !this.ropeMoving) this.record('rope');
-    this.ropeMoving = moving;
-    if (!moving) {
-      if (this.ropeGain && this.ctx) this.ropeGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
-      return;
-    }
-    if (!this.audible()) return;
-    if (!this.ropeSource) {
-      void this.buffer('rope').then((b) => {
-        const ctx = this.ctx;
-        if (!b || !ctx || !this.master || this.ropeSource || !this.audible()) return;
-        try {
-          void ctx.resume();
-          this.ropeGain = ctx.createGain();
-          this.ropeGain.gain.value = 0;
-          this.ropeGain.connect(this.master);
-          const src = ctx.createBufferSource();
-          src.buffer = b;
-          src.loop = true;
-          src.connect(this.ropeGain);
-          src.start();
-          this.ropeSource = src;
-        } catch {
-          // Ignored.
-        }
-      });
-      return;
-    }
-    if (this.ropeGain && this.ctx) this.ropeGain.gain.setTargetAtTime(Math.min(1, speed) * 0.8, this.ctx.currentTime, 0.08);
-  }
-
-  private stopRope(): void {
-    try {
-      this.ropeSource?.stop();
-    } catch {
-      // Ignored.
-    }
-    this.ropeSource = null;
-    this.ropeGain = null;
   }
 }
 

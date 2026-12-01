@@ -4,7 +4,7 @@ import * as copy from './copy';
 import { liftAbove } from './lens';
 import type { Rect } from './lens';
 import { ART } from './night';
-import { sound } from './sound';
+import { GHOST_KEY, sound } from './sound';
 import { dismiss, isDismissed, scrollFolds, SLIP_MS, SLIP_START, slipReduce } from './watchman';
 
 const isPhone = (): boolean => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 719px)').matches;
@@ -14,10 +14,6 @@ const HEADER_PX = 56;
 
 /** The one re-check after the slip opens, once the page's data has had time to arrive. */
 const SETTLE_MS = 600;
-
-/** He makes his sound once per page (the page's path and query; an in-place navigation is a new page). */
-let ghostSoundedFor: string | null = null;
-const pageKey = (): string => (typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '');
 
 /** The instruction line and the picture of the compare view, when they are in view: on a phone the slip is never over them. */
 function pictureRects(): Rect[] {
@@ -83,11 +79,10 @@ export function Watchman({ line, action, noLift = false, foldOnScroll = false }:
   const [state, dispatch] = useReducer(slipReduce, SLIP_START);
   const seenLine = useRef(line);
 
-  // The first time he appears on a page, a soft sound (requirement 18.2): once per page, never on a scroll.
+  // The first time he appears in a visit, a soft sound (requirement 18.2, session 063): once per visit, never on a scroll.
   useEffect(() => {
-    if (gone || line === null || ghostSoundedFor === pageKey()) return;
-    ghostSoundedFor = pageKey();
-    sound.play('ghost');
+    if (gone || line === null) return;
+    sound.playOncePerVisit('ghost', GHOST_KEY);
   }, [gone, line]);
 
   useEffect(() => {

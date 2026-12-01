@@ -253,6 +253,7 @@ export function SourcesView({ data }: { data: SourcesData }) {
       <section aria-labelledby="sources-sound" data-testid="sources-sound">
         <h2 id="sources-sound">Sound</h2>
         <p>Sound effects: generated with ElevenLabs. Decoration.</p>
+        <p>Seven short effects, none of them a loop: the lantern’s flare, loose earth, a scoop of soil, a paper slip, the spade, the stamp and the watchman. No sound stands for a finding.</p>
       </section>
     </>
   );

@@ -412,11 +412,17 @@ Why: "What if, how Google is, you can scroll around ... have the old map, 1911, 
 ## Requirement 18: Sound (session 060)
 
 18.1 NOTHING SHALL play before the visitor's first click, tap or key press on the page. After that sound is on by
-     default at a quiet master volume (about 0.5). A header button ("Sound on" / "Sound off", `aria-pressed`)
+     default at a quiet master volume (0.4; session 063). A header button ("Sound on" / "Sound off", `aria-pressed`)
      SHALL turn it off and on, remembered in `localStorage`.
-18.2 `flare` when a dig starts; `rope` looping while the lantern moves, its volume following the lantern's speed
-     and silent when still; `paper` when a slip unfolds; `thud` on the spade jolt; `stamp` when the stamp lands on
-     the Result; `ghost` when the watchman first appears on a page (once per page, never on a scroll).
+18.2 (Session 063: few sounds, each tied to something the visitor did, never a loop.) The dig: `flare` once when
+     it starts; `earth` once, quietly (gain about 0.35), the first time the lantern starts moving down; `scoop` once
+     each time the lantern arrives at a plan (not when leaving, not when passing back up), with `paper` 150 ms later
+     as the slip unfolds; `thud` once at the bottom; nothing else. The Result: `stamp` once when the stamp lands,
+     nothing on the years or the lens. The map: silent, except `flare` when a lit lot is clicked to start a dig (no
+     hover sound). The watchman: `ghost` once per visit (remembered in `sessionStorage`), not once per page. No
+     sound loops; `rope` is retired.
+18.2a THE same sound SHALL NOT start again within 1.2 s, and no more than two sounds SHALL play at once (a new
+     one is dropped).
 18.3 ONE module SHALL own playback (Web Audio, files fetched on first use, failures ignored). UNDER
      `prefers-reduced-motion` there SHALL be no sound unless the visitor turns it on.
 18.4 IN an automated browser (`navigator.webdriver`) nothing SHALL play unless the test asks

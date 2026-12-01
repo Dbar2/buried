@@ -43,6 +43,8 @@ const BEAT_MS = 500;
 export const DIG_IDLE_MS = 6000;
 /** Under reduced motion one wheel gesture is one step; a gesture ends after this pause. */
 const WHEEL_GESTURE_MS = 250;
+/** The slip's `paper` sound follows the `scoop` of arriving at a plan by this much (ms). */
+const PAPER_AFTER_SCOOP_MS = 150;
 
 /** A key counts only from a fresh press at least this long after the dig begins (the key that began it never skips or moves it). */
 export const SKIP_KEY_DELAY_MS = 600;
@@ -122,7 +124,10 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
   const autoFrom = useRef<number | null>(null);
   const endedAt = useRef<number | null>(null);
   const startedAt = useRef(0);
-  const shownBefore = useRef<number[]>([]);
+  const earthPlayed = useRef(false);
+  const lastMark = useRef<number | 'between'>('between');
+  const paperTimers = useRef<number[]>([]);
+  useEffect(() => () => paperTimers.current.forEach((t) => window.clearTimeout(t)), []);
 
   const n = timeline ? Math.max(timeline.marks.length - 1, 0) : 1;
   const nRef = useRef(n);
@@ -131,7 +136,6 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
   const finish = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    sound.rope(0);
     finishRef.current();
   }, []);
 
@@ -326,8 +330,19 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
       }
       const speed = dt > 0 ? ((current.current - before) / dt) * 1000 : 0;
       swing.current = reduced || hold !== null ? SWING_REST : swingStep(swing.current, speed, dt);
-      sound.rope(reduced ? 0 : Math.min(1, Math.abs(speed) / 2));
       const st = depthState(current.current, total);
+      // Sound (session 063): `earth` the first time the lantern moves down; `scoop` on arriving at a plan while going
+      // down (never on leaving it or coming back up), with `paper` as its slip unfolds. Nothing else moves a sound.
+      const down = current.current > before + 1e-6;
+      if (down && !earthPlayed.current) {
+        earthPlayed.current = true;
+        sound.play('earth');
+      }
+      if (typeof st.current === 'number' && st.current >= 1 && st.current !== lastMark.current && down) {
+        sound.play('scoop');
+        paperTimers.current.push(window.setTimeout(() => sound.play('paper'), PAPER_AFTER_SCOOP_MS));
+      }
+      lastMark.current = st.current;
       if (root.current) {
         root.current.dataset.held = String(hold !== null && current.current === target.current);
         root.current.dataset.activeMark = st.current === 'between' ? '' : String(st.current);
@@ -343,12 +358,6 @@ export function DigOverlay({ build, onFinish, art }: DigOverlayProps) {
           target.current = bottomOf(total);
         }
       } else restAt.current = null;
-      // A slip that unfolds for the first time rustles.
-      const fresh = st.shown.filter((k) => !shownBefore.current.includes(k));
-      if (fresh.length > 0) {
-        shownBefore.current = [...shownBefore.current, ...fresh];
-        sound.play('paper');
-      }
       // The bottom: the spade jolts, the light dips, the screen goes dark, the Result opens.
       let darkness = 0;
       let jolt = 0;
