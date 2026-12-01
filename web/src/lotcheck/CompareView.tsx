@@ -1,12 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
-import { makeSheetTransform } from '../block/sheetTransform';
-import { compareModel } from './compare';
+import { makeSheetTransform, ringsToPath, worldToPixel } from '../block/sheetTransform';
+import { anchorPct, compareModel } from './compare';
 import type { CompareTile, WorldPolygon } from './compare';
 import * as copy from './copy';
 import { clampToFrame, easeToward, LENS_EASE_MS, LENS_RADIUS_PX, lensRadius } from './lens';
 import { APPROXIMATE_NOTE, defaultStop, frameCaption, layerKey, lensLabel, lensLayerFor, photoPlacement, placementText, tilePlacement, yearStops } from './photos';
 import type { FrameShown, StopLayer } from './photos';
+import { LEGEND_LOT, LOT_CHIP } from './outlines';
 import type { Pictures } from './usePictures';
 import type { LensShows } from './watchman';
 
@@ -40,7 +41,15 @@ export type CompareViewProps = {
   onLensUsed?: (shows: LensShows) => void;
   /** For tests: the stop the row starts on, by its place in the row. Default: the first plan. */
   initialStop?: number;
+  /**
+   * What the two outlines are (requirement 15): the chip on each "where it stood" outline and the legend's sentence.
+   * With it, the dashed outlines are drawn from these groups instead of `stood`.
+   */
+  outlines?: { stood: ReadonlyArray<{ key: string; chip: string; polygons: readonly WorldPolygon[] }>; sentence: string | null };
 };
+
+/** A chip fades out of the lens's way when the lens's edge comes within this many px of it. */
+const CHIP_CLEAR_PX = 28;
 
 /** A frame that is less than this share past the sheet's map area gets no "edge of sheet" note. */
 const EDGE_NOTE_MIN_SHARE = 0.02;
@@ -59,7 +68,7 @@ type StackItem = { id: number; key: string; fade: boolean };
  * the viewBox. A lantern lens that follows the pointer shows the other layer in register: today over any plan or
  * photograph, the first plan over Today. A picture is requested only after the first plan tile has loaded.
  */
-export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan, aspect = 4 / 3, pictures, onPlanReady, onLensUsed, initialStop }: CompareViewProps) {
+export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan, aspect = 4 / 3, pictures, onPlanReady, onLensUsed, initialStop, outlines }: CompareViewProps) {
   const groupId = useId();
   const clipId = groupId.replace(/[^a-zA-Z0-9]/g, '');
   const years = useMemo(() => yearStops({ plans, lot, photos: pictures?.photos ?? [] }), [plans, lot, pictures?.photos]);
@@ -89,6 +98,16 @@ export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan,
   const models = useMemo(() => plans.map((p) => compareModel({ lot, tile: p.tile, buildings, lots, stood, aspect })), [plans, lot, buildings, lots, stood, aspect]);
   const base = models[0];
   const baseTransform = useMemo(() => (plans[0] ? makeSheetTransform(plans[0].tile.corners, plans[0].tile.widthPx, plans[0].tile.heightPx) : null), [plans]);
+  const [emph, setEmph] = useState<string | null>(null);
+  const chipsEl = useRef<HTMLDivElement>(null);
+
+  // The outlines' chips and paths (requirement 15): the lot's chip hangs under it, each dashed outline's sits above it.
+  const drawn = useMemo(() => {
+    if (!base || !baseTransform) return null;
+    const px = (polys: readonly WorldPolygon[]) => polys.flatMap((p) => p.flat().map((q) => worldToPixel(baseTransform, q)));
+    const groups = (outlines?.stood ?? []).map((g) => ({ key: g.key, chip: g.chip, d: g.polygons.map((p) => ringsToPath(baseTransform, p)).join(' '), at: anchorPct(base.viewBox, px(g.polygons), 'top') }));
+    return { lotAt: anchorPct(base.viewBox, px([lot]), 'bottom'), groups };
+  }, [base, baseTransform, outlines, lot]);
 
   const photoById = (id: string) => thenPhotos.find((p) => p.id === id) ?? (todayPhoto?.id === id ? todayPhoto : null);
   const srcOf = (layer: StopLayer | null): string | null => {
@@ -164,10 +183,26 @@ export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan,
     const ty = current.current.y - r;
     if (lensEl.current) lensEl.current.style.transform = `translate(${tx}px, ${ty}px)`;
     if (innerEl.current) innerEl.current.style.transform = `translate(${-tx}px, ${-ty}px)`;
+    // The chips step out of the lens's way (requirement 15.2): opacity only, by a data attribute the CSS fades.
+    const box = frame.current;
+    if (chipsEl.current && box) {
+      const [cx, cy] = [current.current.x, current.current.y];
+      for (const chip of Array.from(chipsEl.current.children) as HTMLElement[]) {
+        const x = (parseFloat(chip.style.left) / 100) * box.clientWidth;
+        const y = (parseFloat(chip.style.top) / 100) * box.clientHeight;
+        const clear = Math.hypot(x - cx, y - cy) > r + CHIP_CLEAR_PX + chip.offsetWidth / 2;
+        chip.dataset.away = clear ? 'false' : 'true';
+      }
+    }
   };
 
   // The lens eases toward the pointer (about 80 ms) from a requestAnimationFrame loop; under reduced motion it lands at once.
   const lensOn = lensVisible && !underneath && lensLayer !== null;
+  // With the lens gone, every chip is back.
+  useEffect(() => {
+    if (lensOn || !chipsEl.current) return;
+    for (const chip of Array.from(chipsEl.current.children) as HTMLElement[]) chip.dataset.away = 'false';
+  }, [lensOn]);
   useEffect(() => {
     if (!lensOn) return;
     const tau = prefersReducedMotion() ? 0 : LENS_EASE_MS;
@@ -365,16 +400,41 @@ export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan,
             </span>
           </div>
         ) : null}
-        <svg className="lc-layer lc-overlay" viewBox={base.viewBoxText} aria-hidden="true">
-          {base.stoodPaths.map((d, i) => (
-            <path key={`c${i}`} d={d} className="lc-stood-casing" fillRule="evenodd" />
-          ))}
-          {base.stoodPaths.map((d, i) => (
-            <path key={`s${i}`} d={d} className="lc-stood" fillRule="evenodd" data-testid="lc-stood" />
-          ))}
-          <path d={base.lotPath} className="lc-outline-casing" fillRule="evenodd" />
-          <path d={base.lotPath} className="lc-outline" fillRule="evenodd" data-testid="lc-outline" />
+        <svg className="lc-layer lc-overlay" viewBox={base.viewBoxText} aria-hidden="true" data-emph={emph ?? ''}>
+          {drawn && drawn.groups.length > 0 ? (
+            <>
+              {drawn.groups.map((g) => (
+                <path key={`c${g.key}`} d={g.d} className="lc-stood-casing" fillRule="evenodd" data-group={g.key} />
+              ))}
+              {drawn.groups.map((g) => (
+                <path key={`s${g.key}`} d={g.d} className="lc-stood" fillRule="evenodd" data-testid="lc-stood" data-group={g.key} data-emph={emph === `stood:${g.key}`} />
+              ))}
+            </>
+          ) : (
+            <>
+              {base.stoodPaths.map((d, i) => (
+                <path key={`c${i}`} d={d} className="lc-stood-casing" fillRule="evenodd" />
+              ))}
+              {base.stoodPaths.map((d, i) => (
+                <path key={`s${i}`} d={d} className="lc-stood" fillRule="evenodd" data-testid="lc-stood" />
+              ))}
+            </>
+          )}
+          <path d={base.lotPath} className="lc-outline-casing" fillRule="evenodd" data-emph={emph === 'lot'} />
+          <path d={base.lotPath} className="lc-outline" fillRule="evenodd" data-testid="lc-outline" data-emph={emph === 'lot'} />
         </svg>
+        {outlines && drawn ? (
+          <div className="lc-chips" ref={chipsEl} aria-hidden="true">
+            <span className="lc-chip lc-chip-below" style={{ left: `${drawn.lotAt[0]}%`, top: `${drawn.lotAt[1]}%` }} data-testid="lc-chip-lot" data-away="false">
+              {LOT_CHIP}
+            </span>
+            {drawn.groups.map((g) => (
+              <span key={g.key} className="lc-chip lc-chip-above lc-chip-stood" style={{ left: `${g.at[0]}%`, top: `${g.at[1]}%` }} data-testid="lc-chip-stood" data-away="false">
+                {g.chip}
+              </span>
+            ))}
+          </div>
+        ) : null}
         {edge && edge.share > EDGE_NOTE_MIN_SHARE && frameLayer.kind === 'plan' ? (
           <span className="lc-edge-note" style={{ left: `${clampTo(edge.atX, 14, 86)}%`, top: `${clampTo(edge.atY, 10, 90)}%` }} data-testid="lc-edge-note">
             {edgeNote(frameLayer.sourceId)}
@@ -390,6 +450,33 @@ export function CompareView({ plans, lot, buildings, lots, stood = [], loadPlan,
       <p className="lc-compare-note lc-caption" data-testid="lc-caption">
         {caption}
       </p>
+      {outlines && drawn ? (
+        <div className="lc-legend" data-testid="lc-legend">
+          <ul className="lc-legend-rows">
+            <li tabIndex={0} className="lc-legend-row" onPointerEnter={() => setEmph('lot')} onPointerLeave={() => setEmph(null)} onFocus={() => setEmph('lot')} onBlur={() => setEmph(null)} data-testid="lc-legend-lot">
+              <svg className="lc-legend-line" width="40" height="14" viewBox="0 0 40 14" aria-hidden="true">
+                <path d="M2 7h36" className="lc-outline-casing" />
+                <path d="M2 7h36" className="lc-outline" />
+              </svg>
+              <span>{LEGEND_LOT}</span>
+            </li>
+            {drawn.groups.map((g) => (
+              <li key={g.key} tabIndex={0} className="lc-legend-row" onPointerEnter={() => setEmph(`stood:${g.key}`)} onPointerLeave={() => setEmph(null)} onFocus={() => setEmph(`stood:${g.key}`)} onBlur={() => setEmph(null)} data-testid="lc-legend-stood">
+                <svg className="lc-legend-line" width="40" height="14" viewBox="0 0 40 14" aria-hidden="true">
+                  <path d="M2 7h36" className="lc-stood-casing" />
+                  <path d="M2 7h36" className="lc-stood lc-stood-still" />
+                </svg>
+                <span>{g.chip}</span>
+              </li>
+            ))}
+          </ul>
+          {outlines.sentence ? (
+            <p className="lc-legend-sentence" data-testid="lc-legend-sentence">
+              {outlines.sentence}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <p className="visually-hidden" role="status" aria-live="polite" data-testid="lc-announce">
         {announcement}
       </p>

@@ -62,6 +62,8 @@ export type UseLine = {
   sourceId: string;
   /** The lettering, quoted ("Coal & Wood Yard, J. W. Corson & Co."), or the line that says it is not reproduced. */
   text: Sentence;
+  /** The use as lettered without the business name ("Coal & Wood Yard"), or null when it is not quoted (session 060, the outline chips). */
+  head: Sentence | null;
   quotable: boolean;
   relation: LotRelation;
   relationText: Sentence;
@@ -266,6 +268,7 @@ function lineOf(item: Item, planSource: Source | undefined): UseLine {
     featureId: item.feature.id,
     sourceId: item.sourceId,
     text,
+    head: item.quotable ? sentence`${verbatimSlot(item.head)}` : null,
     quotable: item.quotable,
     relation: item.relation,
     relationText,

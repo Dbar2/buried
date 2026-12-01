@@ -18,6 +18,7 @@ import { LetteringCrop } from './LetteringCrop';
 import { ART, Fog, RegistrationCrosses } from './night';
 import { InscriptionBlock, StepLabel, Stamp } from './RecordSheet';
 import { onLotFeatureIds, viewsOnLot } from './photos';
+import { outlineLegend, todayLotLine } from './outlines';
 import { Postcards } from './Postcard';
 import { usePictures } from './usePictures';
 import type { Pictures } from './usePictures';
@@ -130,17 +131,22 @@ function Body({ check, data, afterPaint, planReady, onLensUsed, onPlanReady }: {
   const imagined = useMemo(() => viewsOnLot(onLotFeatureIds(check.rows), data.pictures.views), [check, data.pictures.views]);
   // The street picture is requested only after the plan tile has loaded (requirement 11.4): `planReady` comes from the page.
 
-  // Where it stood: the outline of each lettered use on the lot, from the evidence, drawn faint on today's side.
-  const stood = useMemo(() => {
-    const ids = new Set(check.rows.flatMap((r) => (r.kind === 'plan' ? r.lines.filter((l) => l.relation.kind === 'on').map((l) => l.featureId) : [])));
-    const out: WorldPolygon[] = [];
+  // Where it stood: the dashed outline of the use the record sheet is about (requirement 15: the uses on the lot, or
+  // the near use the verdict names), from the evidence, grouped by the lettering each chip quotes.
+  const legend = useMemo(() => outlineLegend(check), [check]);
+  const outlines = useMemo(() => {
+    const geometry = new Map<string, WorldPolygon>();
     for (const c of data.loaded.evidence) {
       for (const f of c.features) {
-        if (ids.has(f.id) && (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon')) out.push(ringsOf(f.geometry as PolygonalGeometry));
+        if (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon') geometry.set(f.id, ringsOf(f.geometry as PolygonalGeometry));
       }
     }
-    return out;
-  }, [check, data.loaded.evidence]);
+    return {
+      stood: legend.stood.map((g) => ({ key: g.key, chip: g.chip.text, polygons: g.featureIds.flatMap((id) => (geometry.has(id) ? [geometry.get(id) as WorldPolygon] : [])) })),
+      sentence: legend.sentence?.text ?? null,
+    };
+  }, [legend, data.loaded.evidence]);
+  const stood = useMemo(() => outlines.stood.flatMap((g) => g.polygons), [outlines]);
 
   // Focus lands on the title once the check is on screen.
   useEffect(() => {
@@ -192,6 +198,11 @@ function Body({ check, data, afterPaint, planReady, onLensUsed, onPlanReady }: {
                   {v.notClearance}
                 </p>
               ) : null}
+              {check.title.text !== 'This lot' ? (
+                <p className="lc-today-lot" data-testid="lc-today-lot">
+                  {todayLotLine(check.title).text}
+                </p>
+              ) : null}
             </section>
             <section className="lc-step lc-compare-section" aria-labelledby="lc-compare-heading" data-testid="lc-step-then">
               <StepLabel step="then" id="lc-compare-heading" />
@@ -201,6 +212,7 @@ function Body({ check, data, afterPaint, planReady, onLensUsed, onPlanReady }: {
                 buildings={buildings}
                 lots={lotLines}
                 stood={stood}
+                outlines={outlines}
                 loadPlan={afterPaint}
                 aspect={phone ? 1 : 3 / 2}
                 pictures={data.pictures}

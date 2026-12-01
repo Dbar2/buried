@@ -100,5 +100,29 @@ for (const size of SIZES) {
       for (const h of hits) expect(h.inside, `${h.what} at ${Math.round(h.x)}, ${Math.round(h.y)}`).toBe(true);
       await page.screenshot({ path: `${OUT}/outlines-suggest-${size.name}.png` });
     });
+
+    test('the two outlines are named on the picture and in a legend', async ({ page }) => {
+      await page.goto(`/lot/${PERCY}`);
+      const frame = page.getByTestId('lc-frame');
+      await expect(frame).toHaveAttribute('data-ready', 'true');
+      await expect(page.getByTestId('lc-chip-lot')).toHaveText('Your lot today');
+      await expect(page.getByTestId('lc-chip-stood')).toHaveText('Where the 1911 and 1931-35 plans letter “Coal & Wood Yard”');
+      await expect(page.getByTestId('lc-legend-sentence')).toHaveText("The dashed area is where the plan shows it. It overlaps your lot, so the record says 'on this lot'.");
+      await expect(page.getByTestId('lc-today-lot')).toHaveText("Today's lot: 2A, 2B, 2C and 2D Percy St. Today's buildings are in the photograph under step 2.");
+      await page.getByTestId('lc-legend-stood').focus();
+      await expect(page.locator('.lc-overlay .lc-stood[data-emph="true"]')).toHaveCount(1);
+      await page.getByTestId('lc-legend-lot').focus();
+      await expect(page.getByTestId('lc-outline')).toHaveAttribute('data-emph', 'true');
+      await page.getByTestId('lc-legend-lot').blur();
+      await finite(page);
+      await page.getByTestId('lc-step-then').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${OUT}/outlines-result-${size.name}.png` });
+      // A lot with the yard only next to it: the sentence says so.
+      await page.goto('/lot/10645253');
+      await expect(page.getByTestId('lc-legend-sentence')).toHaveText("The dashed area is where the plan shows it. It does not reach your lot, so the record says 'next to this lot'.");
+      await page.getByTestId('lc-step-then').scrollIntoViewIfNeeded();
+      await finite(page);
+      await page.screenshot({ path: `${OUT}/outlines-next-${size.name}.png` });
+    });
   });
 }

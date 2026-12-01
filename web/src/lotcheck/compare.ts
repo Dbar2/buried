@@ -53,6 +53,19 @@ export type CompareModel = {
 
 export const COMPARE_MARGIN_M = 15;
 
+/**
+ * Where a chip ties onto an outline (requirement 15.1): the outline's top-most (or bottom-most) pixel point, as per
+ * cent of the frame, kept `inset` per cent inside the frame's edges. Pure.
+ */
+export function anchorPct(viewBox: ViewBox, pointsPx: readonly Pt[], which: 'top' | 'bottom', inset = 6): [number, number] {
+  const inside = pointsPx.filter(([x, y]) => x >= viewBox.x && x <= viewBox.x + viewBox.width && y >= viewBox.y && y <= viewBox.y + viewBox.height);
+  const pts = inside.length > 0 ? inside : pointsPx;
+  if (pts.length === 0) return [50, 50];
+  const pick = pts.reduce((best, p) => ((which === 'top' ? p[1] < best[1] : p[1] > best[1]) ? p : best));
+  const clamp = (v: number) => Math.min(100 - inset, Math.max(inset, v));
+  return [clamp(((pick[0] - viewBox.x) / viewBox.width) * 100), clamp(((pick[1] - viewBox.y) / viewBox.height) * 100)];
+}
+
 function bounds(points: readonly Pt[]): { minX: number; minY: number; maxX: number; maxY: number } {
   let minX = Infinity;
   let minY = Infinity;

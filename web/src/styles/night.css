@@ -1722,6 +1722,125 @@
   }
 }
 
+/* ---------- the outlines explained (session 060, requirement 15) ---------- */
+
+.lc-overlay .lc-outline[data-emph='true'] {
+  stroke-width: 6px;
+}
+
+.lc-overlay .lc-outline-casing[data-emph='true'] {
+  stroke-width: 9px;
+}
+
+.lc-overlay .lc-stood {
+  stroke: var(--ink);
+  stroke-width: 2.5px;
+}
+
+.lc-overlay .lc-stood[data-emph='true'] {
+  animation: none;
+  opacity: 1;
+  stroke-width: 5px;
+}
+
+.lc-chips {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 3;
+}
+
+/* A small paper chip tied to its outline by a short leader line. */
+.lc-chip {
+  background: var(--parchment);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  max-width: min(260px, 70%);
+  padding: 2px 7px;
+  position: absolute;
+  transition: opacity 150ms;
+  width: max-content;
+}
+
+.lc-chip::before {
+  background: var(--ink);
+  content: '';
+  height: 18px;
+  left: 50%;
+  position: absolute;
+  width: 1px;
+}
+
+.lc-chip-above {
+  transform: translate(-50%, calc(-100% - 18px));
+}
+
+.lc-chip-above::before {
+  top: 100%;
+}
+
+.lc-chip-below {
+  transform: translate(-50%, 18px);
+}
+
+.lc-chip-below::before {
+  bottom: 100%;
+}
+
+.lc-chip[data-away='true'] {
+  opacity: 0;
+}
+
+.lc-legend {
+  margin-top: 10px;
+}
+
+.lc-legend-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lc-legend-row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.lc-legend-row:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.lc-legend-line {
+  flex: none;
+}
+
+.lc-legend-line .lc-outline,
+.lc-legend-line .lc-outline-casing,
+.lc-legend-line .lc-stood {
+  vector-effect: none;
+}
+
+.lc-legend-line .lc-stood {
+  animation: none;
+  opacity: 1;
+  stroke: var(--ink);
+  stroke-width: 2.5px;
+}
+
+.lc-legend-sentence {
+  color: var(--ink-soft);
+  margin: 6px 0 0;
+}
+
+.lc-today-lot {
+  color: var(--ink-soft);
+}
+
 /* ---------- reduced motion: the end state, at once ---------- */
 
 @media (prefers-reduced-motion: reduce) {

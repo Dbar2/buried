@@ -13,6 +13,7 @@ const line = (text: string, near = false, matched: string | null = null): UseLin
   featureId: `f_${text}`,
   sourceId: 's',
   text: fixed(text),
+  head: fixed(text),
   quotable: true,
   relation: near ? { kind: 'near', withinM: 12 } : { kind: 'on' },
   relationText: fixed(near ? 'Near this lot' : 'On this lot'),

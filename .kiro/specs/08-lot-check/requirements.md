@@ -331,8 +331,9 @@ slip "glitches when you scroll up and down"; the suggestion list had the coverag
 Why: "What is this outline? Is that the old building? Or the parking lot?"
 
 15.1 ON the then-and-now frame, THE lot outline SHALL carry a small paper chip tied to it by a short leader line,
-     "Your lot today", and each "where it stood" outline a chip "Where the <year> plan letters <name>", the year
-     of the plan and its own lettering quoted (or "a use" when the lettering is not quoted, 3.8).
+     "Your lot today", and the "where it stood" outline (one: the use the inscription names) a chip "Where the
+     <year> plan letters <name>", the years of the plans and their own lettering quoted (or "a use" when the
+     lettering is not quoted, 3.8). Other uses on the lot stay in "3 The proof".
 15.2 THE chips SHALL NOT cover the lens or its label: WHILE the lens is over a chip, the chip SHALL step aside
      (fade out, opacity only).
 15.3 UNDER the frame THE Result SHALL show a two-row legend, each row with the same line style drawn beside the
