@@ -67,8 +67,13 @@ export function fitView(viewport: Size, box: Box, l: Limits, padPx = 24): View {
   return { scale, tx: viewport.width / 2 - ((box.minX + box.maxX) / 2) * scale, ty: viewport.height / 2 - ((box.minY + box.maxY) / 2) * scale };
 }
 
-/** At the opening view the block fills this share of the frame's shorter side (session 061). */
-export const OPENING_FILL = 0.8;
+/**
+ * At the opening view the plans' outline nearly fills its room, with this margin on each side (session 062; it was
+ * 80 per cent in session 061). The view never rotates, so the outline's extent on screen is the bounding box of its
+ * points (the slanted map areas themselves, not the tiles' rectangles).
+ */
+export const OPENING_MARGIN = 0.06;
+export const OPENING_FILL = 1 - 2 * OPENING_MARGIN;
 
 /**
  * The opening view (session 061): the block at `fill` of the room it has, centred in the part of the frame that the

@@ -78,7 +78,8 @@ describe('the map view (P21)', () => {
 
 describe('the opening view, the frame and the touch rules (session 061)', () => {
   const l = { min: 0.05, max: MAX_SCALE };
-  it('the block fills about 80 per cent of its room, centred clear of the reserved strip', () => {
+  it('the block nearly fills its room (a 6 per cent margin), centred clear of the reserved strip', () => {
+    expect(OPENING_FILL).toBeCloseTo(0.88, 12);
     fc.assert(
       fc.property(sizeArb, fc.integer({ min: 0, max: 150 }), (size, reserve) => {
         const v = openingView(size, BLOCK, l, reserve);
